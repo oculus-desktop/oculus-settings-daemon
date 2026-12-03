@@ -44,7 +44,7 @@ public class SettingsDaemon.Backends.InterfaceSettings : GLib.Object {
     private const string SHOW_PERCENTAGE = "show-percentage";
 
     public unowned AccountsService accounts_service { get; construct; }
-    public unowned DisplayManager.AccountsService display_manager_accounts_service { get; construct; }
+    public unowned DisplayManager.AccountsService? display_manager_accounts_service { get; construct; }
 
     private GLib.Settings interface_settings;
     private GLib.Settings background_settings;
@@ -53,7 +53,7 @@ public class SettingsDaemon.Backends.InterfaceSettings : GLib.Object {
     private GLib.Settings? wingpanel_settings;
     private GLib.Settings? wingpanel_power_settings;
 
-    public InterfaceSettings (AccountsService accounts_service, DisplayManager.AccountsService display_manager_accounts_service) {
+    public InterfaceSettings (AccountsService accounts_service, DisplayManager.AccountsService? display_manager_accounts_service) {
         Object (
             accounts_service: accounts_service,
             display_manager_accounts_service: display_manager_accounts_service
@@ -174,23 +174,58 @@ public class SettingsDaemon.Backends.InterfaceSettings : GLib.Object {
         }
     }
 
-    private void sync_background_to_greeter () {
-        var source = File.new_for_uri (background_settings.get_string (PICTURE_URI));
+    // Oculus Desktop: greetd greeter reads the wallpaper from
+    // /var/lib/oculus-greeter/wallpaper/<user>. When running under LightDM
+    // (XDG_GREETER_DATA_DIR set or /var/lib/lightdm-data present) keep the old
+    // path and the org.freedesktop.DisplayManager.AccountsService property.
+    private const string OCULUS_GREETER_WALLPAPER_DIR = "/var/lib/oculus-greeter/wallpaper";
+    private const string LIGHTDM_DATA_DIR = "/var/lib/lightdm-data";
 
-        if (!source.query_exists ()) {
-            debug ("Wallpaper path is invalid");
-            display_manager_accounts_service.background_file = "";
+    private void set_dm_background_file (string path) {
+        if (display_manager_accounts_service == null) {
             return;
         }
 
-        var wallpaper_name = "wallpaper";
+        display_manager_accounts_service.background_file = path;
+    }
 
-        var greeter_data_dir = Environment.get_variable ("XDG_GREETER_DATA_DIR") ?? Path.build_filename ("/var/lib/lightdm-data", Environment.get_user_name ());
-        var folder = File.new_for_path (greeter_data_dir);
-        var dest = folder.get_child (wallpaper_name);
+    private void sync_background_to_greeter () {
+        var source = File.new_for_uri (background_settings.get_string (PICTURE_URI));
+
+        var lightdm_data_dir = Environment.get_variable ("XDG_GREETER_DATA_DIR");
+        bool lightdm = lightdm_data_dir != null || FileUtils.test (LIGHTDM_DATA_DIR, FileTest.IS_DIR);
+
+        File folder;
+        File dest;
+        if (lightdm) {
+            folder = File.new_for_path (lightdm_data_dir ?? Path.build_filename (LIGHTDM_DATA_DIR, Environment.get_user_name ()));
+            dest = folder.get_child ("wallpaper");
+        } else {
+            folder = File.new_for_path (OCULUS_GREETER_WALLPAPER_DIR);
+            dest = folder.get_child (Environment.get_user_name ());
+        }
+
+        if (!source.query_exists ()) {
+            debug ("Wallpaper path is invalid");
+            if (lightdm) {
+                set_dm_background_file ("");
+            } else {
+                try {
+                    dest.delete ();
+                } catch (Error e) {
+                    debug ("No greeter wallpaper to remove: %s", e.message);
+                }
+            }
+            return;
+        }
 
         try {
             if (!folder.query_exists ()) {
+                if (!lightdm) {
+                    // Created by systemd-tmpfiles in the image; users cannot create it
+                    debug ("%s does not exist, not syncing wallpaper to greeter", folder.get_path ());
+                    return;
+                }
                 folder.make_directory_with_parents ();
             }
 
@@ -203,13 +238,15 @@ public class SettingsDaemon.Backends.InterfaceSettings : GLib.Object {
             // Ensure wallpaper is readable by greeter user (owner rw, others r)
             FileUtils.chmod (dest.get_path (), 0604);
 
-            display_manager_accounts_service.background_file = dest.get_path ();
+            if (lightdm) {
+                set_dm_background_file (dest.get_path ());
+            }
         } catch (IOError.IS_DIRECTORY e) {
             critical ("Migration failed %s", e.message);
-            display_manager_accounts_service.background_file = "";
+            set_dm_background_file ("");
         } catch (Error e) {
             warning (e.message);
-            display_manager_accounts_service.background_file = "";
+            set_dm_background_file ("");
         }
     }
 
