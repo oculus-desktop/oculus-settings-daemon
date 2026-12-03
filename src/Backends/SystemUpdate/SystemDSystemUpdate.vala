@@ -56,7 +56,7 @@ public class SettingsDaemon.Backends.SystemDSystemUpdate : Object, SystemUpdateP
             update_details = {
                 { new_version },
                 0,
-                { Pk.Info.IMPORTANT }
+                { UpdateInfo.IMPORTANT }
             };
 
             update_state (AVAILABLE);

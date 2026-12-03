@@ -10,13 +10,14 @@ sources = files(
     'Backends/NightLightSettings.vala',
     'Backends/PowerProfilesSync.vala',
     'Backends/PrefersColorSchemeSettings.vala',
-    'Backends/SystemUpdate/PackageKit.vala',
+    'Backends/SystemUpdate/Bootc.vala',
     'Backends/SystemUpdate/SystemDSystemUpdate.vala',
     'Backends/SystemUpdate/SystemUpdate.vala',
     'Backends/SystemUpdate/SystemUpdateProvider.vala',
     'DBus/DesktopIntegration.vala',
     'DBus/ShellKeyGrabber.vala',
     'DBus/Sysupdate.vala',
+    'Utils/BootcStatus.vala',
     'Utils/PkUtils.vala',
     'Utils/SessionUtils.vala',
     'Utils/SunriseSunsetCalculator.vala',
@@ -26,6 +27,24 @@ sources = files(
 )
 
 args = []
+deps = [
+    config_dep,
+    fwupd_dep,
+    gio_dep,
+    glib_dep,
+    granite_dep,
+    gdk_pixbuf_dep,
+    gexiv2_dep,
+    json_dep,
+    libgeoclue_dep,
+    m_dep,
+]
+
+if with_packagekit
+    sources += files('Backends/SystemUpdate/PackageKit.vala')
+    args += '--define=PACKAGEKIT'
+    deps += pk_dep
+endif
 
 if get_option('ubuntu_drivers')
     sources += files('Backends/UbuntuDrivers.vala')
@@ -35,18 +54,10 @@ endif
 executable(
     meson.project_name(),
     sources,
-    dependencies: [
-        config_dep,
-        fwupd_dep,
-        gio_dep,
-        glib_dep,
-        granite_dep,
-        gdk_pixbuf_dep,
-        gexiv2_dep,
-        libgeoclue_dep,
-        m_dep,
-        pk_dep
-    ],
+    dependencies: deps,
     vala_args: args,
     install: true,
 )
+
+# Parser sources shared with the unit tests (no GUI dependencies)
+bootc_status_dep = declare_dependency(sources: files('Utils/BootcStatus.vala'))

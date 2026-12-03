@@ -21,6 +21,11 @@ namespace SettingsDaemon.Utils {
         return false;
     }
 
+    /** True on image-based bootc/ostree systems such as Oculus Desktop. */
+    public static bool is_bootc () {
+        return FileUtils.test ("/run/ostree-booted", FileTest.EXISTS);
+    }
+
     public static bool is_sysupdate () {
         var proc_cmdline = File.new_for_path ("/proc/cmdline");
         try {

@@ -82,7 +82,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
 
         connection.register_object (object_path, new Backends.SystemUpdate ());
 
-        if (!SettingsDaemon.Utils.is_sysupdate ()) {
+        if (!SettingsDaemon.Utils.is_sysupdate () && !SettingsDaemon.Utils.is_bootc ()) {
 #if UBUNTU_DRIVERS
             connection.register_object (object_path, new Backends.UbuntuDrivers ());
 #endif

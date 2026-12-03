@@ -5,11 +5,17 @@
  * Authored by: Leonhard Kargl <leo.kargl@proton.me>
  */
 
+public enum SettingsDaemon.Backends.UpdateInfo {
+    NORMAL,
+    IMPORTANT,
+    SECURITY
+}
+
 public interface SettingsDaemon.Backends.SystemUpdateProvider : Object {
     public struct UpdateDetails {
         string[] packages;
         uint64 size;
-        Pk.Info[] info;
+        UpdateInfo[] info;
     }
 
     public signal void state_changed ();

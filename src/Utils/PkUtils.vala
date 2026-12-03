@@ -15,6 +15,7 @@ namespace SettingsDaemon.PkUtils {
         uint64 download_size_remaining;
     }
 
+#if PACKAGEKIT
     public static unowned string status_to_title (Pk.Status status) {
         // From https://github.com/elementary/appcenter/blob/master/src/Core/ChangeInformation.vala#L51
         switch (status) {
@@ -91,4 +92,5 @@ namespace SettingsDaemon.PkUtils {
                 return _("Installing");
         }
     }
+#endif
 }

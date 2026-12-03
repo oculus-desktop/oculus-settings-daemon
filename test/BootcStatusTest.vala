@@ -1,0 +1,86 @@
+/*
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ * Fixture tests for the bootc status / upgrade --check parsers.
+ */
+
+string fixtures_dir;
+
+string read_fixture (string name) {
+    string contents;
+    try {
+        FileUtils.get_contents (Path.build_filename (fixtures_dir, name), out contents);
+    } catch (Error e) {
+        error ("Cannot read fixture %s: %s", name, e.message);
+    }
+    return contents;
+}
+
+void test_up_to_date () {
+    try {
+        var status = SettingsDaemon.Utils.BootcStatus.parse (read_fixture ("status-up-to-date.json"));
+        assert (status.spec_image == "ghcr.io/oculus-desktop/os-image:latest");
+        assert (status.booted != null);
+        assert (status.booted.version == "45.20261201.0");
+        assert (status.booted.short_digest == "aaaaaaaaaaaa");
+        assert (status.staged == null);
+        assert (status.rollback == null);
+    } catch (Error e) {
+        error (e.message);
+    }
+
+    var check = SettingsDaemon.Utils.BootcStatus.parse_check_output (read_fixture ("check-up-to-date.txt"));
+    assert (check.result == SettingsDaemon.Utils.BootcStatus.CheckResult.UP_TO_DATE);
+}
+
+void test_update_available () {
+    var check = SettingsDaemon.Utils.BootcStatus.parse_check_output (read_fixture ("check-update-available.txt"));
+    assert (check.result == SettingsDaemon.Utils.BootcStatus.CheckResult.UPDATE_AVAILABLE);
+    assert (check.version == "45.20261203.0");
+    assert (check.digest.has_prefix ("sha256:bbbb"));
+    assert (check.download_size == (uint64) (1.5 * 1024 * 1024 * 1024));
+}
+
+void test_staged_with_rollback () {
+    try {
+        var status = SettingsDaemon.Utils.BootcStatus.parse (read_fixture ("status-staged-with-rollback.json"));
+        assert (status.booted.version == "45.20261201.0");
+        assert (status.staged != null);
+        assert (status.staged.version == "45.20261203.0");
+        assert (status.staged.short_digest == "bbbbbbbbbbbb");
+        assert (status.rollback != null);
+        assert (status.rollback.version == "45.20261120.0");
+    } catch (Error e) {
+        error (e.message);
+    }
+}
+
+void test_bad_input () {
+    try {
+        SettingsDaemon.Utils.BootcStatus.parse ("not json");
+        assert_not_reached ();
+    } catch (Error e) {
+        // expected
+    }
+
+    var check = SettingsDaemon.Utils.BootcStatus.parse_check_output ("garbage");
+    assert (check.result == SettingsDaemon.Utils.BootcStatus.CheckResult.UNKNOWN);
+}
+
+void test_progress () {
+    assert (SettingsDaemon.Utils.BootcStatus.parse_progress_percent ("Fetching layers 42%") == 42);
+    assert (SettingsDaemon.Utils.BootcStatus.parse_progress_percent ("Fetching layers") == -1);
+    assert (SettingsDaemon.Utils.BootcStatus.parse_size ("340MB") == 340 * 1024 * 1024);
+}
+
+int main (string[] args) {
+    Test.init (ref args);
+    fixtures_dir = args.length > 1 ? args[1] : "fixtures";
+
+    Test.add_func ("/bootc/up-to-date", test_up_to_date);
+    Test.add_func ("/bootc/update-available", test_update_available);
+    Test.add_func ("/bootc/staged-with-rollback", test_staged_with_rollback);
+    Test.add_func ("/bootc/bad-input", test_bad_input);
+    Test.add_func ("/bootc/progress", test_progress);
+
+    return Test.run ();
+}

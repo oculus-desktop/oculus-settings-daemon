@@ -1,0 +1,7 @@
+{"apiVersion":"org.containers.bootc/v1","kind":"BootcHost","metadata":{"name":"host"},
+ "spec":{"image":{"image":"ghcr.io/oculus-desktop/os-image:latest","transport":"registry"},"bootOrder":"default"},
+ "status":{
+  "staged":{"image":{"image":{"image":"ghcr.io/oculus-desktop/os-image:latest","transport":"registry"},"version":"45.20261203.0","imageDigest":"sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}},
+  "booted":{"image":{"image":{"image":"ghcr.io/oculus-desktop/os-image:latest","transport":"registry"},"version":"45.20261201.0","imageDigest":"sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}},
+  "rollback":{"image":{"image":{"image":"ghcr.io/oculus-desktop/os-image:latest","transport":"registry"},"version":"45.20261120.0","imageDigest":"sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}},
+  "type":"bootcHost"}}

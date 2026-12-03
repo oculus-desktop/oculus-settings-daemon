@@ -14,7 +14,9 @@ granite_dep = dependency('granite-7', version: '>= 7.0.0')
 gtk_dep = dependency('gtk4', version: '>=4.20')
 gdk_pixbuf_dep = dependency('gdk-pixbuf-2.0')
 gexiv2_dep = dependency('gexiv2')
-pk_dep = dependency('packagekit-glib2')
+json_dep = dependency('json-glib-1.0')
+with_packagekit = get_option('packagekit') or get_option('ubuntu_drivers')
+pk_dep = dependency('packagekit-glib2', required: with_packagekit)
 i18n = import('i18n')
 gettext_name = meson.project_name()
 
@@ -58,6 +60,7 @@ subdir('data')
 subdir('po')
 subdir('src')
 subdir('settings-portal')
+subdir('test')
 
 gnome.post_install(
     glib_compile_schemas: true

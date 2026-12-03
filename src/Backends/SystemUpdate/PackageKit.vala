@@ -98,7 +98,7 @@ public class SettingsDaemon.Backends.PackageKit : Object, SystemUpdateProvider {
             }
 
             string[] package_names = {};
-            Pk.Info[] package_info = {};
+            UpdateInfo[] package_info = {};
             string[] package_ids = {};
             bool security_updates = false;
 
@@ -108,7 +108,7 @@ public class SettingsDaemon.Backends.PackageKit : Object, SystemUpdateProvider {
                     continue;
                 }
                 package_names += package.get_name ();
-                package_info += package.get_info ();
+                package_info += package.get_info () == Pk.Info.SECURITY ? UpdateInfo.SECURITY : UpdateInfo.NORMAL;
 
                 if (package.get_info () == SECURITY) {
                     security_updates = true;

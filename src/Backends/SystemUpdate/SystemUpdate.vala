@@ -14,11 +14,17 @@ public class SettingsDaemon.Backends.SystemUpdate : Object {
     construct {
         if (SettingsDaemon.Utils.is_sysupdate ()) {
             provider = new SystemDSystemUpdate ();
+        } else if (SettingsDaemon.Utils.is_bootc ()) {
+            provider = new Bootc ();
         } else {
+#if PACKAGEKIT
             provider = new PackageKit ();
+#endif
         }
 
-        provider.state_changed.connect (() => state_changed ());
+        if (provider != null) {
+            provider.state_changed.connect (() => state_changed ());
+        }
     }
 
     public async void check_for_updates (bool force, bool notify) throws DBusError, IOError {
