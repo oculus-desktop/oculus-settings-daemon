@@ -9,6 +9,9 @@
 
 public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
     private const string BOOTC = "/usr/bin/bootc";
+    // Root-published snapshots (os-image oculus-bootc-status-snapshot): bootc itself needs root.
+    private const string SNAPSHOT_DIR = "/run/oculus";
+    private const string SNAPSHOT_TOOL = "/usr/libexec/oculus-bootc-status-snapshot";
 
     private static Settings settings = new GLib.Settings ("io.elementary.settings-daemon.system-update");
 
@@ -34,7 +37,7 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
         update_state (CHECKING, _("Checking for updates"));
 
         try {
-            var status = Utils.BootcStatus.parse (yield run_bootc ({ "status", "--format=json" }, false));
+            var status = Utils.BootcStatus.parse (yield read_status ());
 
             if (status.staged != null) {
                 update_details = { { describe (status.staged) }, 0, { UpdateInfo.IMPORTANT } };
@@ -42,7 +45,7 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
                 return;
             }
 
-            var check = Utils.BootcStatus.parse_check_output (yield run_bootc ({ "upgrade", "--check" }, true));
+            var check = Utils.BootcStatus.parse_check_output (yield read_check (force));
             settings.set_int64 ("last-refresh-time", new DateTime.now_utc ().to_unix ());
 
             if (check.result == UPDATE_AVAILABLE) {
@@ -81,8 +84,15 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
             yield current_process.wait_check_async (cancellable);
             current_process = null;
 
-            // Staged: it will boot after the next restart.
-            check_for_updates.begin (true, false);
+            // Staged: it will boot after the next restart. Refresh the snapshot so other readers
+            // (notifier, Settings) agree; failure only delays them until the next timer run.
+            try {
+                yield run_command ({ "pkexec", SNAPSHOT_TOOL, "--force-check" });
+            } catch (Error e) {
+                debug ("Couldn't refresh bootc snapshot: %s", e.message);
+            }
+
+            update_state (RESTART_REQUIRED);
         } catch (Error e) {
             current_process = null;
 
@@ -135,6 +145,58 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
         }
 
         return deployment.short_digest != "" ? deployment.short_digest : _("Oculus Desktop");
+    }
+
+    private string? read_snapshot (string name) {
+        try {
+            string contents;
+            FileUtils.get_contents (Path.build_filename (SNAPSHOT_DIR, name), out contents);
+            return contents;
+        } catch (Error e) {
+            return null;
+        }
+    }
+
+    private async string read_status () throws Error {
+        var snapshot = read_snapshot ("bootc-status.json");
+        if (snapshot != null) {
+            return snapshot;
+        }
+
+        return yield run_bootc ({ "status", "--format=json" }, false);
+    }
+
+    /** `bootc upgrade --check` needs root: use the snapshot unless the user forced a refresh. */
+    private async string read_check (bool force) throws Error {
+        if (!force) {
+            var snapshot = read_snapshot ("bootc-check.txt");
+            if (snapshot != null) {
+                return snapshot;
+            }
+        }
+
+        try {
+            return yield run_bootc ({ "upgrade", "--check" }, true);
+        } catch (Error e) {
+            var snapshot = read_snapshot ("bootc-check.txt");
+            if (snapshot != null) {
+                return snapshot;
+            }
+
+            throw e;
+        }
+    }
+
+    private async string run_command (string[] argv) throws Error {
+        var process = new Subprocess.newv (argv, STDOUT_PIPE | STDERR_MERGE);
+        string? output;
+        yield process.communicate_utf8_async (null, null, out output, null);
+
+        if (!process.get_successful ()) {
+            throw new IOError.FAILED ("%s failed: %s".printf (argv[argv.length - 1], output ?? ""));
+        }
+
+        return output ?? "";
     }
 
     /** Runs bootc, through pkexec when it needs root, and returns stdout. */
