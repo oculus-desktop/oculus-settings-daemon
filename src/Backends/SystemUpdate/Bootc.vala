@@ -124,7 +124,21 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
     }
 
     public async int64 get_last_refresh_time () throws DBusError, IOError {
-        return settings.get_int64 ("last-refresh-time");
+        var last = settings.get_int64 ("last-refresh-time");
+
+        // The root snapshot service also checks in the background; use its stamp when it is newer.
+        try {
+            var stamp = File.new_for_path (Path.build_filename (SNAPSHOT_DIR, "bootc-check.stamp"));
+            var info = stamp.query_info (FileAttribute.TIME_MODIFIED, FileQueryInfoFlags.NONE);
+            var modified = info.get_modification_date_time ();
+            if (modified != null) {
+                last = int64.max (last, modified.to_unix ());
+            }
+        } catch (Error e) {
+            // No stamp yet
+        }
+
+        return last;
     }
 
     private void handle_progress_line (string raw) {
