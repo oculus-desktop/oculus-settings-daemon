@@ -110,7 +110,8 @@ public class SettingsDaemon.Utils.BootcStatus : Object {
                 info.version = line.substring (8).strip ();
             } else if (lower.has_prefix ("digest:")) {
                 info.digest = line.substring (7).strip ();
-            } else if ("size:" in lower) {
+            } else if (lower.has_prefix ("total new layers") && "size:" in lower) {
+                // bootc prints three "Size:" lines (total, removed, added layers); the download is the total.
                 var pos = lower.last_index_of ("size:") + 5;
                 info.download_size = parse_size (line.substring (pos).strip ());
             }
@@ -119,7 +120,10 @@ public class SettingsDaemon.Utils.BootcStatus : Object {
         return info;
     }
 
-    /** Parses sizes such as "1.2 GB", "340MB", "512 B"; returns 0 when unparseable. */
+    /**
+     * Parses g_format_size () output such as "1.2 GB" (decimal units, kB = 1000 bytes), "340.1 MB",
+     * "1 byte", "512 bytes" or "1.0 GiB" (binary); returns 0 when unparseable.
+     */
     public static uint64 parse_size (string text) {
         var s = text.strip ().up ();
         double number;
@@ -139,9 +143,13 @@ public class SettingsDaemon.Utils.BootcStatus : Object {
 
         double multiplier = 1;
         switch (unit) {
-            case "KB": case "KIB": multiplier = 1024; break;
-            case "MB": case "MIB": multiplier = 1024.0 * 1024; break;
-            case "GB": case "GIB": multiplier = 1024.0 * 1024 * 1024; break;
+            case "KB": multiplier = 1000; break;
+            case "MB": multiplier = 1000.0 * 1000; break;
+            case "GB": multiplier = 1000.0 * 1000 * 1000; break;
+            case "TB": multiplier = 1000.0 * 1000 * 1000 * 1000; break;
+            case "KIB": multiplier = 1024; break;
+            case "MIB": multiplier = 1024.0 * 1024; break;
+            case "GIB": multiplier = 1024.0 * 1024 * 1024; break;
             default: break;
         }
 

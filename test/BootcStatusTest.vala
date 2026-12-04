@@ -37,7 +37,7 @@ void test_update_available () {
     assert (check.result == SettingsDaemon.Utils.BootcStatus.CheckResult.UPDATE_AVAILABLE);
     assert (check.version == "45.20261203.0");
     assert (check.digest.has_prefix ("sha256:bbbb"));
-    assert (check.download_size == (uint64) (1.5 * 1024 * 1024 * 1024));
+    assert (check.download_size == 1500000000);
 }
 
 void test_staged_with_rollback () {
@@ -69,7 +69,9 @@ void test_bad_input () {
 void test_progress () {
     assert (SettingsDaemon.Utils.BootcStatus.parse_progress_percent ("Fetching layers 42%") == 42);
     assert (SettingsDaemon.Utils.BootcStatus.parse_progress_percent ("Fetching layers") == -1);
-    assert (SettingsDaemon.Utils.BootcStatus.parse_size ("340MB") == 340 * 1024 * 1024);
+    assert (SettingsDaemon.Utils.BootcStatus.parse_size ("340MB") == 340000000);
+    assert (SettingsDaemon.Utils.BootcStatus.parse_size ("1 byte") == 1);
+    assert (SettingsDaemon.Utils.BootcStatus.parse_size ("1.0 GiB") == 1073741824);
 }
 
 int main (string[] args) {

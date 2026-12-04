@@ -1,4 +1,6 @@
 Update available for: docker://ghcr.io/oculus-desktop/os-image:latest
   Version: 45.20261203.0
   Digest: sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-  Total new layers: 12    Size: 1.5 GB
+Total new layers: 12    Size: 1.5 GB
+Removed layers:   2     Size: 20.1 MB
+Added layers:     3     Size: 1 byte
