@@ -8,6 +8,7 @@ sources = files(
     'Backends/KeyboardSettings.vala',
     'Backends/MouseSettings.vala',
     'Backends/NightLightSettings.vala',
+    'Backends/NvidiaSecureBoot.vala',
     'Backends/PowerProfilesSync.vala',
     'Backends/PrefersColorSchemeSettings.vala',
     'Backends/SystemUpdate/Bootc.vala',
@@ -44,11 +45,6 @@ if with_packagekit
     sources += files('Backends/SystemUpdate/PackageKit.vala')
     args += '--define=PACKAGEKIT'
     deps += pk_dep
-endif
-
-if get_option('ubuntu_drivers')
-    sources += files('Backends/UbuntuDrivers.vala')
-    args += '--define=UBUNTU_DRIVERS'
 endif
 
 executable(

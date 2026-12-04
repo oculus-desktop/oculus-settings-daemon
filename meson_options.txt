@@ -1,5 +1,4 @@
 option('busctlpath', type: 'string', value: '', description: 'custom path to busctl executable')
 option('packagekit', type: 'boolean', value: false, description: 'whether to enable the PackageKit system update provider (not for image-based systems)')
-option('ubuntu_drivers', type: 'boolean', value: false, description: 'whether to enable ubuntu drivers integration')
 option('systemdsystemunitdir', type: 'string', value: '', description: 'custom directory for systemd system units, or \'no\' to disable')
 option('systemduserunitdir', type: 'string', value: '', description: 'custom directory for systemd user units, or \'no\' to disable')

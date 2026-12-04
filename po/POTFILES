@@ -1,6 +1,6 @@
 data/settings-daemon.metainfo.xml.in
 src/Application.vala
-src/Backends/UbuntuDrivers.vala
+src/Backends/NvidiaSecureBoot.vala
 src/Backends/SystemUpdate/PackageKit.vala
 src/Backends/SystemUpdate/SystemDSystemUpdate.vala
 src/Backends/SystemUpdate/SystemUpdate.vala

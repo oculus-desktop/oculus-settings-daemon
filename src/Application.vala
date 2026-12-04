@@ -21,6 +21,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
     private Backends.Housekeeping housekeeping;
     private Backends.PowerProfilesSync power_profiles_sync;
     private Backends.ApplicationShortcuts application_shortcuts;
+    private Backends.NvidiaSecureBoot nvidia_secure_boot;
 
     private const string FDO_ACCOUNTS_NAME = "org.freedesktop.Accounts";
     private const string FDO_ACCOUNTS_PATH = "/org/freedesktop/Accounts";
@@ -58,6 +59,13 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
         housekeeping = new Backends.Housekeeping ();
         power_profiles_sync = new Backends.PowerProfilesSync ();
         application_shortcuts = new Backends.ApplicationShortcuts ();
+        nvidia_secure_boot = new Backends.NvidiaSecureBoot (this);
+
+        var show_hardware_action = new GLib.SimpleAction ("show-hardware", null);
+        show_hardware_action.activate.connect (() => {
+            GLib.AppInfo.launch_default_for_uri_async.begin ("settings://about/hardware", null);
+        });
+        add_action (show_hardware_action);
 
         var check_firmware_updates_action = new GLib.SimpleAction ("check-firmware-updates", null);
         check_firmware_updates_action.activate.connect (check_firmware_updates);
@@ -81,12 +89,6 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
         base.dbus_register (connection, object_path);
 
         connection.register_object (object_path, new Backends.SystemUpdate ());
-
-        if (!SettingsDaemon.Utils.is_sysupdate () && !SettingsDaemon.Utils.is_bootc ()) {
-#if UBUNTU_DRIVERS
-            connection.register_object (object_path, new Backends.UbuntuDrivers ());
-#endif
-        }
 
         return true;
     }
