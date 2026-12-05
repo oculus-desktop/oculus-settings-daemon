@@ -4,4 +4,4 @@ After=network.target network-online.target systemd-networkd.service NetworkManag
 
 [Service]
 Type=oneshot
-ExecStart=@busctl_path@ --user call io.elementary.settings-daemon /io/elementary/settings_daemon io.elementary.settings_daemon.SystemUpdate CheckForUpdates bb false true
+ExecStart=@busctl_path@ --user call com.oculusdesktop.settings-daemon /com/oculusdesktop/settings_daemon io.elementary.settings_daemon.SystemUpdate CheckForUpdates bb false true

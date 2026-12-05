@@ -16,7 +16,7 @@ meson.add_install_script(
 )
 
 install_data(
-    'io.elementary.settings-daemon.gschema.xml',
+    'com.oculusdesktop.settings-daemon.gschema.xml',
     install_dir: datadir / 'glib-2.0' / 'schemas'
 )
 

@@ -62,10 +62,10 @@ public int main (string[] args) {
         var session_bus = GLib.Bus.get_sync (GLib.BusType.SESSION);
         var owner_id = GLib.Bus.own_name (
             GLib.BusType.SESSION,
-            "org.freedesktop.impl.portal.desktop.elementary.settings-daemon",
+            "org.freedesktop.impl.portal.desktop.oculus.settings-daemon",
             GLib.BusNameOwnerFlags.ALLOW_REPLACEMENT | (opt_replace ? GLib.BusNameOwnerFlags.REPLACE : 0),
             on_bus_acquired,
-            () => { debug ("org.freedesktop.impl.portal.desktop.elementary.settings acquired"); },
+            () => { debug ("org.freedesktop.impl.portal.desktop.oculus.settings acquired"); },
             () => { loop.quit (); }
         );
         loop.run ();

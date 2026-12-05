@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.desktop.oculus.settings-daemon
+Exec=@libexecdir@/com.oculusdesktop.settings-daemon.xdg-desktop-portal
+SystemdService=com.oculusdesktop.settings-daemon.xdg-desktop-portal.service

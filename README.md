@@ -27,9 +27,9 @@ cd build
 ninja
 ```
 
-To install, use `ninja install`, then execute with `io.elementary.settings-daemon`
+To install, use `ninja install`, then execute with `com.oculusdesktop.settings-daemon`
 
 ```bash
 ninja install
-io.elementary.settings-daemon
+com.oculusdesktop.settings-daemon
 ```

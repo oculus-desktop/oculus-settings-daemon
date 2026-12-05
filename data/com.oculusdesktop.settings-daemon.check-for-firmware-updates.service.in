@@ -1,0 +1,7 @@
+[Unit]
+Description=Check for firmware updates daily
+After=network.target network-online.target systemd-networkd.service NetworkManager.service connman.service
+
+[Service]
+Type=oneshot
+ExecStart=@busctl_path@ --user call com.oculusdesktop.settings-daemon /com/oculusdesktop/settings_daemon org.freedesktop.Application ActivateAction sava{sv} "check-firmware-updates" 0 0

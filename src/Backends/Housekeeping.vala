@@ -83,7 +83,7 @@ public class SettingsDaemon.Backends.Housekeeping : Object {
         var config_path = Path.build_filename (
             Environment.get_user_config_dir (),
             "user-tmpfiles.d",
-            "io.elementary.settings-daemon.downloads-folder.conf"
+            "com.oculusdesktop.settings-daemon.downloads-folder.conf"
         );
 
         var cleanup_config = new CleanupConfig (housekeeping_settings);

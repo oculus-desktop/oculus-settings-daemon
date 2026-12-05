@@ -1,6 +1,6 @@
-project('io.elementary.settings-daemon',
+project('com.oculusdesktop.settings-daemon',
     'c', 'vala',
-    version: '8.6.0',
+    version: '27.0',
     license: 'GPL3',
     meson_version: '>=0.59.0'
 )
