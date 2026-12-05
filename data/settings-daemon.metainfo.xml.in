@@ -11,6 +11,7 @@
   <summary>Manage settings and background tasks</summary>
   <description>
     <p>Syncs settings to the greeter and manages background tasks, like scheduling dark style and housekeeping.</p>
+    <p>Based on upstream work by elementary, Inc.</p>
   </description>
 
   <content_rating type="oars-1.1" />
@@ -19,17 +20,14 @@
     <binary>io.elementary.settings-daemon</binary>
   </provides>
 
-  <url type="bugtracker">https://github.com/elementary/settings-daemon/issues</url>
-  <url type="donation">https://elementary.io/get-involved#funding</url>
-  <url type="help">https://github.com/elementary/settings-daemon/discussions</url>
-  <url type="homepage">https://elementary.io</url>
-  <url type="translate">https://l10n.elementary.io/projects/desktop</url>
+  <url type="bugtracker">https://github.com/oculus-desktop/os-image/issues</url>
+  <url type="help">https://oculusdesktop.com/help</url>
+  <url type="homepage">https://oculusdesktop.com/</url>
 
-  <developer id="org.elementaryos">
-    <name>elementary, Inc.</name>
+  <developer id="com.oculusdesktop">
+    <name>Oculus Desktop Project</name>
   </developer>
-  <project_group>elementary</project_group>
-  <update_contact>contact_at_elementary.io</update_contact>
+  <project_group>Oculus Desktop</project_group>
 
   <releases>
     <release version="8.5.0" date="2026-01-27" urgency="medium">
@@ -40,9 +38,9 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/settings-daemon/issues/182">Change default selection of updates to be installed automatically</issue>
-        <issue url="https://github.com/elementary/settings-daemon/issues/207">"Driver Available" notification on every boot, but no drivers available</issue>
-        <issue url="https://github.com/elementary/settings-daemon/issues/217">Gnome-session no longer manages session services</issue>
+        <issue>Change default selection of updates to be installed automatically</issue>
+        <issue>"Driver Available" notification on every boot, but no drivers available</issue>
+        <issue>Gnome-session no longer manages session services</issue>
       </issues>
     </release>
 
@@ -54,8 +52,8 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/settings-daemon/issues/158">Introduce delay (60s) and interval (24h) for system / driver updates checks</issue>
-        <issue url="https://github.com/elementary/greeter/issues/454">Battery percentage option not synchronized between desktop and lockscreen</issue>
+        <issue>Introduce delay (60s) and interval (24h) for system / driver updates checks</issue>
+        <issue>Battery percentage option not synchronized between desktop and lockscreen</issue>
       </issues>
     </release>
 
@@ -67,7 +65,7 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/settings-daemon/issues/149">Settings portal doesn't work with automatic accent color</issue>
+        <issue>Settings portal doesn't work with automatic accent color</issue>
       </issues>
     </release>
 
@@ -79,8 +77,8 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/settings-daemon/issues/14">Dark mode snoozing</issue>
-        <issue url="https://github.com/elementary/settings-daemon/issues/84">Expose current dark/light mode over gsettings</issue>
+        <issue>Dark mode snoozing</issue>
+        <issue>Expose current dark/light mode over gsettings</issue>
       </issues>
     </release>
 
@@ -93,9 +91,9 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/switchboard-plug-about/issues/342">SystemUpdate: Share last refresh time via DBus</issue>
-        <issue url="https://github.com/elementary/settings-daemon/issues/101">Update fails when it contains kept back packages</issue>
-        <issue url="https://github.com/elementary/settings-daemon/issues/116">AppCenter installs phased updates even if they are held back</issue>
+        <issue>SystemUpdate: Share last refresh time via DBus</issue>
+        <issue>Update fails when it contains kept back packages</issue>
+        <issue>AppCenter installs phased updates even if they are held back</issue>
       </issues>
     </release>
     
@@ -111,7 +109,7 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/settings-daemon/issues/160">System Settings (About) is missing from notifications apps list</issue>
+        <issue>System Settings (About) is missing from notifications apps list</issue>
       </issues>
     </release>
 
@@ -127,7 +125,7 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/gala/issues/956">Legacy decorations should follow dark style</issue>
+        <issue>Legacy decorations should follow dark style</issue>
       </issues>
     </release>
 
@@ -145,18 +143,18 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/settings-daemon/issues/90">Automatically retract restart notification after restart</issue>
-        <issue url="https://github.com/elementary/settings-daemon/issues/115">Alter notification when updates are security-related</issue>
-        <issue url="https://github.com/elementary/settings-daemon/issues/52">Allow apt updates to be automatically installed</issue>
-        <issue url="https://github.com/elementary/switchboard-plug-power/issues/227">Power profile chosen should be dependent on battery or plugged in mode</issue>
-        <issue url="https://github.com/elementary/settings-daemon/issues/61">Use SystemD for Housekeeping</issue>
-        <issue url="https://github.com/elementary/settings-daemon/issues/148">Doesn't start with session under Wayland</issue>
+        <issue>Automatically retract restart notification after restart</issue>
+        <issue>Alter notification when updates are security-related</issue>
+        <issue>Allow apt updates to be automatically installed</issue>
+        <issue>Power profile chosen should be dependent on battery or plugged in mode</issue>
+        <issue>Use SystemD for Housekeeping</issue>
+        <issue>Doesn't start with session under Wayland</issue>
       </issues>
     </release>
 
     <release version="1.3.1" date="2023-07-24" urgency="medium">
       <issues>
-        <issue url="https://github.com/elementary/settings-daemon/issues/76">Auto switch to dark theme stopped working</issue>
+        <issue>Auto switch to dark theme stopped working</issue>
       </issues>
     </release>
 
@@ -173,9 +171,9 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/elementary/settings-daemon/issues/4">Sync Wallpapers to Greeter</issue>
-        <issue url="https://github.com/elementary/settings-daemon/issues/54">Notify when firmware updates are available</issue>
-        <issue url="https://github.com/elementary/settings-daemon/issues/55">Add screenshots to housekeeping</issue>
+        <issue>Sync Wallpapers to Greeter</issue>
+        <issue>Notify when firmware updates are available</issue>
+        <issue>Add screenshots to housekeeping</issue>
       </issues>
     </release>
 
