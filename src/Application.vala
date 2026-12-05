@@ -22,6 +22,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
     private Backends.PowerProfilesSync power_profiles_sync;
     private Backends.ApplicationShortcuts application_shortcuts;
     private Backends.NvidiaSecureBoot nvidia_secure_boot;
+    private Backends.GpuMode gpu_mode;
 
     private const string FDO_ACCOUNTS_NAME = "org.freedesktop.Accounts";
     private const string FDO_ACCOUNTS_PATH = "/org/freedesktop/Accounts";
@@ -60,6 +61,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
         power_profiles_sync = new Backends.PowerProfilesSync ();
         application_shortcuts = new Backends.ApplicationShortcuts ();
         nvidia_secure_boot = new Backends.NvidiaSecureBoot (this);
+        gpu_mode = new Backends.GpuMode (this);
 
         var show_hardware_action = new GLib.SimpleAction ("show-hardware", null);
         show_hardware_action.activate.connect (() => {

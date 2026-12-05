@@ -183,4 +183,16 @@
       <description>Indicates the preferred level of contrast for the user interface.</description>
     </key>
   </schema>
+  <schema path="/io/elementary/settings-daemon/graphics/" id="io.elementary.settings-daemon.graphics">
+    <key type="a{s(ss)}" name="app-gpu">
+      <default>@a{s(ss)} {}</default>
+      <summary>Graphics card each app should use</summary>
+      <description>
+        Maps an application ID to a pair of choices, the first used while plugged in and the second while on
+        battery. Each choice is “default” (follow the app's own preference), “integrated” or “discrete”. Only
+        launchers that know about this setting (the dock and the Applications menu) apply it, and only on
+        computers with more than one graphics card.
+      </description>
+    </key>
+  </schema>
 </schemalist>
