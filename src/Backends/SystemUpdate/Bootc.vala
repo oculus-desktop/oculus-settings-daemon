@@ -9,6 +9,7 @@
 
 public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
     private const string BOOTC = "/usr/bin/bootc";
+    private const string UPGRADE_HELPER = "/usr/libexec/oculus-bootc-upgrade";
     // Gzip + base64 "name evr" lines, written into the image by os-image/Containerfile.
     private const string PACKAGES_LABEL = "org.oculus.packages";
     // Root-published snapshots (os-image oculus-bootc-status-snapshot): bootc itself needs root.
@@ -93,12 +94,13 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
         update_state (DOWNLOADING, _("Starting"));
 
         try {
-            // `--progress-fd 1`: JSON progress events share stdout (a pipe, which bootc requires) with
-            // any human-readable text. pkexec closes every inherited fd above 2, so a dedicated fd
-            // cannot be passed through it. Lines that are not JSON events are the text fallback.
+            // The helper (os-image) adds `--progress-fd`: bootc wants a pipe above fd 2 and pkexec closes
+            // those, so it must be set up on the root side. Without it, upgrade with text output only.
             var launcher = new SubprocessLauncher (STDOUT_PIPE | STDERR_MERGE);
             launcher.setenv ("LC_ALL", "C.UTF-8", true);
-            current_process = launcher.spawnv ({ "pkexec", BOOTC, "upgrade", "--progress-fd", "1" });
+            current_process = FileUtils.test (UPGRADE_HELPER, FileTest.IS_EXECUTABLE)
+                ? launcher.spawnv ({ "pkexec", UPGRADE_HELPER })
+                : launcher.spawnv ({ "pkexec", BOOTC, "upgrade" });
 
             got_structured_progress = false;
             var output = new DataInputStream (current_process.get_stdout_pipe ());
