@@ -9,6 +9,8 @@
 
 public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
     private const string BOOTC = "/usr/bin/bootc";
+    // Gzip + base64 "name evr" lines, written into the image by os-image/Containerfile.
+    private const string PACKAGES_LABEL = "org.oculus.packages";
     // Root-published snapshots (os-image oculus-bootc-status-snapshot): bootc itself needs root.
     private const string SNAPSHOT_DIR = "/run/oculus";
     private const string SNAPSHOT_TOOL = "/usr/libexec/oculus-bootc-status-snapshot";
@@ -40,7 +42,12 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
             var status = Utils.BootcStatus.parse (yield read_status ());
 
             if (status.staged != null) {
-                update_details = { { describe (status.staged) }, 0, { UpdateInfo.IMPORTANT } };
+                string[] facts = { "version: %s".printf (describe (status.staged)) };
+                foreach (var line in yield read_staged_package_diff ()) {
+                    facts += line;
+                }
+
+                update_details = { facts, 0, { UpdateInfo.IMPORTANT } };
                 update_state (RESTART_REQUIRED);
                 return;
             }
@@ -50,8 +57,23 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
 
             if (check.result == UPDATE_AVAILABLE) {
                 var label = check.version != "" ? check.version : check.digest;
-                update_details = { { label != "" ? label : _("Oculus Desktop") }, check.download_size, { UpdateInfo.IMPORTANT } };
+                string[] facts = { "version: %s".printf (label != "" ? label : _("Oculus Desktop")) };
+                if (status.spec_image != "") {
+                    facts += "image: %s".printf (status.spec_image);
+                }
+                if (check.digest != "") {
+                    facts += "digest: %s".printf (check.digest);
+                }
+                facts += "download: %s %u".printf (check.download_size.to_string (), check.added_layers);
+                facts += "total: %s %u".printf (check.total_size.to_string (), check.total_layers);
+                facts += "removed: %s %u".printf (check.removed_size.to_string (), check.removed_layers);
+
+                update_details = { facts, check.download_size, { UpdateInfo.IMPORTANT } };
                 update_state (AVAILABLE);
+
+                // Changed packages come from a label on the new image; fetched after announcing the
+                // update so a slow registry never delays it. Listeners re-read the details on change.
+                add_label_package_diff.begin (status.spec_image, check.digest, facts);
             } else {
                 update_details = { {}, 0, {} };
                 update_state (UP_TO_DATE);
@@ -71,17 +93,40 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
         update_state (DOWNLOADING, _("Starting"));
 
         try {
+            // Structured progress goes to a pipe on fd 3 (`--progress-fd`); stdout/stderr carry
+            // human-readable text, kept for error messages and as a fallback progress source.
+            int[] progress_fds = new int[2];
+            if (Posix.pipe (progress_fds) != 0) {
+                throw new IOError.FAILED ("Couldn't create progress pipe");
+            }
+
             var launcher = new SubprocessLauncher (STDOUT_PIPE | STDERR_MERGE);
             launcher.setenv ("LC_ALL", "C.UTF-8", true);
-            current_process = launcher.spawnv ({ "pkexec", BOOTC, "upgrade" });
+            launcher.take_fd (progress_fds[1], 3);
+            current_process = launcher.spawnv ({ "pkexec", BOOTC, "upgrade", "--progress-fd", "3" });
+
+            got_structured_progress = false;
+            read_progress_events.begin (new UnixInputStream (progress_fds[0], true));
 
             var output = new DataInputStream (current_process.get_stdout_pipe ());
             string? line;
+            string last_output = "";
             while ((line = yield output.read_line_async (Priority.DEFAULT, cancellable)) != null) {
-                handle_progress_line (line);
+                last_output = line.strip () != "" ? line : last_output;
+                if (!got_structured_progress) {
+                    handle_progress_line (line);
+                }
             }
 
-            yield current_process.wait_check_async (cancellable);
+            try {
+                yield current_process.wait_check_async (cancellable);
+            } catch (Error e) {
+                if (e is IOError.CANCELLED) {
+                    throw e;
+                }
+
+                throw new IOError.FAILED ("%s".printf (last_output != "" ? last_output : e.message));
+            }
             current_process = null;
 
             // Staged: it will boot after the next restart. Refresh the snapshot so other readers
@@ -151,6 +196,81 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
 
         var percent = Utils.BootcStatus.parse_progress_percent (line);
         update_state (DOWNLOADING, line, percent >= 0 ? (uint) percent : current_state.percentage, 0);
+    }
+
+    private bool got_structured_progress = false;
+
+    private async void read_progress_events (InputStream stream) {
+        var input = new DataInputStream (stream);
+        try {
+            string? line;
+            while ((line = yield input.read_line_async (Priority.DEFAULT, cancellable)) != null) {
+                Utils.BootcStatus.ProgressEvent event;
+                if (Utils.BootcStatus.parse_progress_event (line, out event)) {
+                    got_structured_progress = true;
+                    update_state (
+                        DOWNLOADING,
+                        event.description != "" ? event.description : _("Downloading"),
+                        event.percentage,
+                        event.bytes_remaining
+                    );
+                }
+            }
+        } catch (Error e) {
+            debug ("Progress stream ended: %s", e.message);
+        }
+    }
+
+    /** Exact package changes between the booted and staged deployments. */
+    private async string[] read_staged_package_diff () {
+        try {
+            return Utils.BootcStatus.parse_rpm_ostree_diff (yield run_command ({ "rpm-ostree", "db", "diff" }));
+        } catch (Error e) {
+            debug ("Couldn't diff staged packages: %s", e.message);
+            return {};
+        }
+    }
+
+    /** Reads the package list label of the new image and diffs it with the installed packages. */
+    private async void add_label_package_diff (string image, string digest, string[] facts) {
+        if (image == "" || digest == "") {
+            return;
+        }
+
+        try {
+            var config = yield run_command ({ "skopeo", "inspect", "--config", "docker://%s@%s".printf (image, digest) });
+            var parser = new Json.Parser ();
+            parser.load_from_data (config);
+
+            var labels = parser.get_root ().get_object ().get_object_member ("config").get_object_member ("Labels");
+            if (!labels.has_member (PACKAGES_LABEL)) {
+                return;
+            }
+
+            var compressed = Base64.decode (labels.get_string_member (PACKAGES_LABEL));
+            var converter = new ZlibDecompressor (ZlibCompressorFormat.GZIP);
+            var stream = new ConverterInputStream (new MemoryInputStream.from_data (compressed), converter);
+            var bytes = yield stream.read_bytes_async (16 * 1024 * 1024);
+            var incoming = Utils.BootcStatus.parse_package_list ((string) bytes.get_data ());
+            var installed = Utils.BootcStatus.parse_package_list (
+                yield run_command ({ "rpm", "-qa", "--qf", "%{NAME}\\t%{EVR}\\n" })
+            );
+
+            // The state may have moved on (downloading, cancelled) while the registry answered.
+            if (current_state.state != AVAILABLE) {
+                return;
+            }
+
+            var all = facts;
+            foreach (var line in Utils.BootcStatus.diff_packages (installed, incoming)) {
+                all += line;
+            }
+
+            update_details = { all, update_details.size, update_details.info };
+            state_changed ();
+        } catch (Error e) {
+            debug ("Couldn't read package list label: %s", e.message);
+        }
     }
 
     private string describe (Utils.BootcDeployment deployment) {

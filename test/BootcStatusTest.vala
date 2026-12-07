@@ -37,7 +37,14 @@ void test_update_available () {
     assert (check.result == SettingsDaemon.Utils.BootcStatus.CheckResult.UPDATE_AVAILABLE);
     assert (check.version == "45.20261203.0");
     assert (check.digest.has_prefix ("sha256:bbbb"));
-    assert (check.download_size == 1500000000);
+    // The download is the added layers (1.3 GB), not the whole 4.5 GB image. The fixture is a real
+    // snapshot, so it uses no-break spaces between number and unit.
+    assert (check.download_size == 1300000000);
+    assert (check.total_size == 4500000000);
+    assert (check.total_layers == 140);
+    assert (check.added_layers == 12);
+    assert (check.removed_layers == 12);
+    assert (check.removed_size == 1300000000);
 }
 
 void test_staged_with_rollback () {
@@ -72,6 +79,43 @@ void test_progress () {
     assert (SettingsDaemon.Utils.BootcStatus.parse_size ("340MB") == 340000000);
     assert (SettingsDaemon.Utils.BootcStatus.parse_size ("1 byte") == 1);
     assert (SettingsDaemon.Utils.BootcStatus.parse_size ("1.0 GiB") == 1073741824);
+    assert (SettingsDaemon.Utils.BootcStatus.parse_size ("4.5\u00a0GB") == 4500000000);
+    assert (SettingsDaemon.Utils.BootcStatus.parse_size ("20.1\u202fMB") == 20100000);
+    assert (SettingsDaemon.Utils.BootcStatus.parse_size ("5 parsecs") == 0);
+}
+
+void test_progress_event () {
+    SettingsDaemon.Utils.BootcStatus.ProgressEvent ev;
+    assert (SettingsDaemon.Utils.BootcStatus.parse_progress_event (
+        "{\"type\":\"ProgressBytes\",\"task\":\"pulling\",\"description\":\"Pulling Image\",\"id\":\"x\",\"bytesCached\":0,\"bytes\":250,\"bytesTotal\":1000}",
+        out ev
+    ));
+    assert (ev.percentage == 25);
+    assert (ev.bytes_remaining == 750);
+    assert (ev.description == "Pulling Image");
+
+    assert (!SettingsDaemon.Utils.BootcStatus.parse_progress_event ("{\"type\":\"Start\"}", out ev));
+    assert (!SettingsDaemon.Utils.BootcStatus.parse_progress_event ("garbage", out ev));
+}
+
+void test_package_diff () {
+    var installed = SettingsDaemon.Utils.BootcStatus.parse_package_list ("bash\t5.2-1\nzlib\t1.3-1\nold\t1-1\ngpg-pubkey\tx\n");
+    var incoming = SettingsDaemon.Utils.BootcStatus.parse_package_list ("bash 5.2-2\nzlib 1.3-1\nnew 2-1\n");
+    var lines = SettingsDaemon.Utils.BootcStatus.diff_packages (installed, incoming);
+    assert (lines.length == 3);
+    assert (lines[0] == "up: bash 5.2-1 -> 5.2-2");
+    assert (lines[1] == "add: new 2-1");
+    assert (lines[2] == "rm: old 1-1");
+}
+
+void test_rpm_ostree_diff () {
+    var lines = SettingsDaemon.Utils.BootcStatus.parse_rpm_ostree_diff (
+        "ostree diff commit from: x\nUpgraded:\n  oculus-settings-daemon 27.0-1.fc45 -> 27.0-2.fc45\nAdded:\n  oculus-settings-gamepad-27.0-1.fc45.x86_64\nRemoved:\n  foo-bar-1.0-2.fc45.noarch\n"
+    );
+    assert (lines.length == 3);
+    assert (lines[0] == "up: oculus-settings-daemon 27.0-1.fc45 -> 27.0-2.fc45");
+    assert (lines[1] == "add: oculus-settings-gamepad 27.0-1.fc45");
+    assert (lines[2] == "rm: foo-bar 1.0-2.fc45");
 }
 
 int main (string[] args) {
@@ -83,6 +127,9 @@ int main (string[] args) {
     Test.add_func ("/bootc/staged-with-rollback", test_staged_with_rollback);
     Test.add_func ("/bootc/bad-input", test_bad_input);
     Test.add_func ("/bootc/progress", test_progress);
+    Test.add_func ("/bootc/progress-event", test_progress_event);
+    Test.add_func ("/bootc/rpm-ostree-diff", test_rpm_ostree_diff);
+    Test.add_func ("/bootc/package-diff", test_package_diff);
 
     return Test.run ();
 }
