@@ -9,7 +9,6 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
 
     private AccountsService accounts_service;
     private Pantheon.AccountsService pantheon_service;
-    private DisplayManager.AccountsService? display_manager_service = null;
 
     private Backends.KeyboardSettings keyboard_settings;
     private Backends.MouseSettings mouse_settings;
@@ -131,14 +130,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
             return;
         }
 
-        // Only present under LightDM; greetd reads the wallpaper from a fixed path
-        try {
-            display_manager_service = yield connection.get_proxy (FDO_ACCOUNTS_NAME, path, GET_INVALIDATED_PROPERTIES);
-        } catch {
-            debug ("No DisplayManager AccountsService interface, using greetd wallpaper path");
-        }
-
-        interface_settings = new Backends.InterfaceSettings (accounts_service, display_manager_service);
+        interface_settings = new Backends.InterfaceSettings (accounts_service);
 
         try {
             pantheon_service = yield connection.get_proxy (FDO_ACCOUNTS_NAME, path, GET_INVALIDATED_PROPERTIES);
