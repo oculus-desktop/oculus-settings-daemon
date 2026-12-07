@@ -9,8 +9,6 @@ gnome = import('gnome')
 
 fwupd_dep = dependency('fwupd')
 gio_dep = dependency ('gio-2.0')
-gio_unix_dep = dependency('gio-unix-2.0')
-posix_dep = meson.get_compiler('vala').find_library('posix')
 glib_dep = dependency('glib-2.0')
 granite_dep = dependency('granite-7', version: '>= 7.0.0')
 gtk_dep = dependency('gtk4', version: '>=4.20')

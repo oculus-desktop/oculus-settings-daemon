@@ -35,8 +35,6 @@ deps = [
     config_dep,
     fwupd_dep,
     gio_dep,
-    gio_unix_dep,
-    posix_dep,
     glib_dep,
     granite_dep,
     gdk_pixbuf_dep,

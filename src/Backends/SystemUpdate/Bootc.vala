@@ -93,28 +93,32 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
         update_state (DOWNLOADING, _("Starting"));
 
         try {
-            // Structured progress goes to a pipe on fd 3 (`--progress-fd`); stdout/stderr carry
-            // human-readable text, kept for error messages and as a fallback progress source.
-            int[] progress_fds = new int[2];
-            if (Posix.pipe (progress_fds) != 0) {
-                throw new IOError.FAILED ("Couldn't create progress pipe");
-            }
-
+            // `--progress-fd 1`: JSON progress events share stdout (a pipe, which bootc requires) with
+            // any human-readable text. pkexec closes every inherited fd above 2, so a dedicated fd
+            // cannot be passed through it. Lines that are not JSON events are the text fallback.
             var launcher = new SubprocessLauncher (STDOUT_PIPE | STDERR_MERGE);
             launcher.setenv ("LC_ALL", "C.UTF-8", true);
-            launcher.take_fd (progress_fds[1], 3);
-            current_process = launcher.spawnv ({ "pkexec", BOOTC, "upgrade", "--progress-fd", "3" });
+            current_process = launcher.spawnv ({ "pkexec", BOOTC, "upgrade", "--progress-fd", "1" });
 
             got_structured_progress = false;
-            read_progress_events.begin (new UnixInputStream (progress_fds[0], true));
-
             var output = new DataInputStream (current_process.get_stdout_pipe ());
             string? line;
             string last_output = "";
             while ((line = yield output.read_line_async (Priority.DEFAULT, cancellable)) != null) {
-                last_output = line.strip () != "" ? line : last_output;
-                if (!got_structured_progress) {
-                    handle_progress_line (line);
+                Utils.BootcStatus.ProgressEvent event;
+                if (Utils.BootcStatus.parse_progress_event (line, out event)) {
+                    got_structured_progress = true;
+                    update_state (
+                        DOWNLOADING,
+                        event.description != "" ? event.description : _("Downloading"),
+                        event.percentage,
+                        event.bytes_remaining
+                    );
+                } else if (!line.has_prefix ("{")) {
+                    last_output = line.strip () != "" ? line : last_output;
+                    if (!got_structured_progress) {
+                        handle_progress_line (line);
+                    }
                 }
             }
 
@@ -199,27 +203,6 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
     }
 
     private bool got_structured_progress = false;
-
-    private async void read_progress_events (InputStream stream) {
-        var input = new DataInputStream (stream);
-        try {
-            string? line;
-            while ((line = yield input.read_line_async (Priority.DEFAULT, cancellable)) != null) {
-                Utils.BootcStatus.ProgressEvent event;
-                if (Utils.BootcStatus.parse_progress_event (line, out event)) {
-                    got_structured_progress = true;
-                    update_state (
-                        DOWNLOADING,
-                        event.description != "" ? event.description : _("Downloading"),
-                        event.percentage,
-                        event.bytes_remaining
-                    );
-                }
-            }
-        } catch (Error e) {
-            debug ("Progress stream ended: %s", e.message);
-        }
-    }
 
     /** Exact package changes between the booted and staged deployments. */
     private async string[] read_staged_package_diff () {
