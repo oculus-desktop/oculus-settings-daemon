@@ -3,6 +3,7 @@ sources = files(
     'Application.vala',
     'Backends/AccentColorManager.vala',
     'Backends/ApplicationShortcuts.vala',
+    'Backends/GamepadNotifier.vala',
     'Backends/Housekeeping.vala',
     'Backends/InterfaceSettings.vala',
     'Backends/KeyboardSettings.vala',
