@@ -84,6 +84,13 @@ void test_progress () {
     assert (SettingsDaemon.Utils.BootcStatus.parse_size ("5 parsecs") == 0);
 }
 
+void test_last_segment () {
+    // bootc prints blank lines; this used to read past the end of an empty array and crash the daemon.
+    assert (SettingsDaemon.Utils.BootcStatus.last_segment ("") == "");
+    assert (SettingsDaemon.Utils.BootcStatus.last_segment ("\r") == "");
+    assert (SettingsDaemon.Utils.BootcStatus.last_segment ("10%\r20% ") == "20%");
+}
+
 void test_progress_event () {
     SettingsDaemon.Utils.BootcStatus.ProgressEvent ev;
     assert (SettingsDaemon.Utils.BootcStatus.parse_progress_event (
@@ -127,6 +134,7 @@ int main (string[] args) {
     Test.add_func ("/bootc/staged-with-rollback", test_staged_with_rollback);
     Test.add_func ("/bootc/bad-input", test_bad_input);
     Test.add_func ("/bootc/progress", test_progress);
+    Test.add_func ("/bootc/last-segment", test_last_segment);
     Test.add_func ("/bootc/progress-event", test_progress_event);
     Test.add_func ("/bootc/rpm-ostree-diff", test_rpm_ostree_diff);
     Test.add_func ("/bootc/package-diff", test_package_diff);

@@ -344,6 +344,15 @@ public class SettingsDaemon.Utils.BootcStatus : Object {
         return "%s %s".printf (s.substring (0, prev), s.substring (prev + 1));
     }
 
+    /**
+     * Progress bars redraw with carriage returns: returns the last segment of a line, stripped.
+     * "".split () yields an empty array in Vala, so a blank line must not be indexed.
+     */
+    public static string last_segment (string raw) {
+        var segments = raw.split ("\r");
+        return segments.length > 0 ? segments[segments.length - 1].strip () : "";
+    }
+
     /** Extracts a percentage (0-100) from a progress line, or -1 if there is none. */
     public static int parse_progress_percent (string line) {
         var end = line.index_of_char ('%');

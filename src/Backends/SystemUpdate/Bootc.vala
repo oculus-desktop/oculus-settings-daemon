@@ -191,9 +191,7 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
     }
 
     private void handle_progress_line (string raw) {
-        // Progress bars redraw with carriage returns; keep the last segment.
-        var segments = raw.split ("\r");
-        var line = segments[segments.length - 1].strip ();
+        var line = Utils.BootcStatus.last_segment (raw);
         if (line == "") {
             return;
         }
