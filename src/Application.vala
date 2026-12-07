@@ -24,6 +24,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
     private Backends.NvidiaSecureBoot nvidia_secure_boot;
     private Backends.GpuMode gpu_mode;
     private Backends.GamepadNotifier gamepad_notifier;
+    private Backends.GamepadActivity gamepad_activity;
 
     private const string FDO_ACCOUNTS_NAME = "org.freedesktop.Accounts";
     private const string FDO_ACCOUNTS_PATH = "/org/freedesktop/Accounts";
@@ -64,6 +65,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
         nvidia_secure_boot = new Backends.NvidiaSecureBoot (this);
         gpu_mode = new Backends.GpuMode (this);
         gamepad_notifier = new Backends.GamepadNotifier (this);
+        gamepad_activity = new Backends.GamepadActivity ();
 
         var show_hardware_action = new GLib.SimpleAction ("show-hardware", null);
         show_hardware_action.activate.connect (() => {

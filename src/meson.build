@@ -3,6 +3,7 @@ sources = files(
     'Application.vala',
     'Backends/AccentColorManager.vala',
     'Backends/ApplicationShortcuts.vala',
+    'Backends/GamepadActivity.vala',
     'Backends/GamepadNotifier.vala',
     'Backends/Housekeeping.vala',
     'Backends/InterfaceSettings.vala',
@@ -40,6 +41,7 @@ deps = [
     gexiv2_dep,
     json_dep,
     libgeoclue_dep,
+    manette_dep,
     m_dep,
 ]
 

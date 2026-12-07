@@ -1,5 +1,6 @@
 data/settings-daemon.metainfo.xml.in
 src/Application.vala
+src/Backends/GamepadNotifier.vala
 src/Backends/GpuMode.vala
 src/Backends/NvidiaSecureBoot.vala
 src/Backends/SystemUpdate/PackageKit.vala
