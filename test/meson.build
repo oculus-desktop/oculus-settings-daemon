@@ -5,3 +5,11 @@ bootc_test = executable(
 )
 
 test('bootc-status', bootc_test, args: [meson.current_source_dir() / 'fixtures'])
+
+gaming_test = executable(
+    'gaming-test',
+    files('GamingTest.vala'),
+    dependencies: [gaming_dep, glib_dep, gio_dep],
+)
+
+test('gaming', gaming_test)

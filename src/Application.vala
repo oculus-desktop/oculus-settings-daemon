@@ -24,6 +24,8 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
     private Backends.GpuMode gpu_mode;
     private Backends.GamepadNotifier gamepad_notifier;
     private Backends.GamepadActivity gamepad_activity;
+    private Backends.GameNotifications game_notifications;
+    private Backends.SteamGames steam_games;
 
     private const string FDO_ACCOUNTS_NAME = "org.freedesktop.Accounts";
     private const string FDO_ACCOUNTS_PATH = "/org/freedesktop/Accounts";
@@ -65,6 +67,8 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
         gpu_mode = new Backends.GpuMode (this);
         gamepad_notifier = new Backends.GamepadNotifier (this);
         gamepad_activity = new Backends.GamepadActivity ();
+        game_notifications = new Backends.GameNotifications ();
+        steam_games = new Backends.SteamGames ();
 
         var show_hardware_action = new GLib.SimpleAction ("show-hardware", null);
         show_hardware_action.activate.connect (() => {

@@ -195,4 +195,22 @@
       </description>
     </key>
   </schema>
+
+  <schema path="/io/elementary/settings-daemon/gaming/" id="io.elementary.settings-daemon.gaming">
+    <key type="b" name="silence-notifications">
+      <default>true</default>
+      <summary>Silence notifications while playing</summary>
+      <description>Turn on Do Not Disturb while a game is using GameMode.</description>
+    </key>
+    <key type="b" name="silenced-by-game">
+      <default>false</default>
+      <summary>Do Not Disturb was turned on for a game</summary>
+      <description>Remembered so that it is turned off again, even after a restart. Not meant to be set by hand.</description>
+    </key>
+    <key type="b" name="games-in-menu">
+      <default>true</default>
+      <summary>List Steam games in the Applications menu</summary>
+      <description>Keep a launcher for each installed Steam game.</description>
+    </key>
+  </schema>
 </schemalist>

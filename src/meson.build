@@ -1,8 +1,11 @@
+posix_dep = meson.get_compiler('vala').find_library('posix')
+
 sources = files(
     'AccountsService.vala',
     'Application.vala',
     'Backends/AccentColorManager.vala',
     'Backends/ApplicationShortcuts.vala',
+    'Backends/GameNotifications.vala',
     'Backends/GamepadActivity.vala',
     'Backends/GamepadNotifier.vala',
     'Backends/Housekeeping.vala',
@@ -14,6 +17,7 @@ sources = files(
     'Backends/NvidiaSecureBoot.vala',
     'Backends/PowerProfilesSync.vala',
     'Backends/PrefersColorSchemeSettings.vala',
+    'Backends/SteamGames.vala',
     'Backends/SystemUpdate/Bootc.vala',
     'Backends/SystemUpdate/SystemDSystemUpdate.vala',
     'Backends/SystemUpdate/SystemUpdate.vala',
@@ -22,8 +26,10 @@ sources = files(
     'DBus/ShellKeyGrabber.vala',
     'DBus/Sysupdate.vala',
     'Utils/BootcStatus.vala',
+    'Utils/GameQuiet.vala',
     'Utils/PkUtils.vala',
     'Utils/SessionUtils.vala',
+    'Utils/SteamLibrary.vala',
     'Utils/SunriseSunsetCalculator.vala',
     'Utils/SysupdateJob.vala',
     'Utils/SysupdateJobManager.vala',
@@ -43,6 +49,7 @@ deps = [
     libgeoclue_dep,
     manette_dep,
     m_dep,
+    posix_dep,
 ]
 
 if with_packagekit
@@ -61,3 +68,7 @@ executable(
 
 # Parser sources shared with the unit tests (no GUI dependencies)
 bootc_status_dep = declare_dependency(sources: files('Utils/BootcStatus.vala'))
+gaming_dep = declare_dependency(
+    sources: files('Utils/GameQuiet.vala', 'Utils/SteamLibrary.vala'),
+    dependencies: posix_dep
+)
