@@ -13,3 +13,11 @@ gaming_test = executable(
 )
 
 test('gaming', gaming_test)
+
+app_bridge_test = executable(
+    'app-bridge-test',
+    files('AppBridgeTest.vala'),
+    dependencies: [app_bridge_dep, glib_dep, gio_dep],
+)
+
+test('app-bridge', app_bridge_test)

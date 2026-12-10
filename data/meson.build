@@ -80,3 +80,8 @@ if systemd_system_unit_dir != 'no' and systemd_user_unit_dir != 'no'
         install_dir: systemd_user_unit_dir
     )
 endif
+
+install_data(
+    'app-bridge.conf',
+    install_dir: datadir / 'oculus'
+)

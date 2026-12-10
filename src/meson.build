@@ -4,6 +4,7 @@ sources = files(
     'AccountsService.vala',
     'Application.vala',
     'Backends/AccentColorManager.vala',
+    'Backends/AppBridge.vala',
     'Backends/ApplicationShortcuts.vala',
     'Backends/GameNotifications.vala',
     'Backends/GamepadActivity.vala',
@@ -25,7 +26,9 @@ sources = files(
     'DBus/DesktopIntegration.vala',
     'DBus/ShellKeyGrabber.vala',
     'DBus/Sysupdate.vala',
+    'Utils/AppBridgePolicy.vala',
     'Utils/BootcStatus.vala',
+    'Utils/CallerInfo.vala',
     'Utils/GameQuiet.vala',
     'Utils/PkUtils.vala',
     'Utils/SessionUtils.vala',
@@ -68,6 +71,10 @@ executable(
 
 # Parser sources shared with the unit tests (no GUI dependencies)
 bootc_status_dep = declare_dependency(sources: files('Utils/BootcStatus.vala'))
+app_bridge_dep = declare_dependency(
+    sources: files('Utils/AppBridgePolicy.vala', 'Utils/CallerInfo.vala', 'Utils/SteamLibrary.vala'),
+    dependencies: posix_dep
+)
 gaming_dep = declare_dependency(
     sources: files('Utils/GameQuiet.vala', 'Utils/SteamLibrary.vala'),
     dependencies: posix_dep
