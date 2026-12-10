@@ -115,6 +115,14 @@ void test_package_diff () {
     assert (lines[2] == "rm: old 1-1");
 }
 
+void test_pinned_reference () {
+    var digest = "sha256:abc";
+    assert (SettingsDaemon.Utils.BootcStatus.pinned_reference ("ghcr.io/oculus-desktop/os-image:27.0", digest) == "docker://ghcr.io/oculus-desktop/os-image@sha256:abc");
+    assert (SettingsDaemon.Utils.BootcStatus.pinned_reference ("ghcr.io/oculus-desktop/os-image", digest) == "docker://ghcr.io/oculus-desktop/os-image@sha256:abc");
+    assert (SettingsDaemon.Utils.BootcStatus.pinned_reference ("localhost:5000/os-image", digest) == "docker://localhost:5000/os-image@sha256:abc");
+    assert (SettingsDaemon.Utils.BootcStatus.pinned_reference ("localhost:5000/os-image:27.0@sha256:old", digest) == "docker://localhost:5000/os-image@sha256:abc");
+}
+
 void test_rpm_ostree_diff () {
     var lines = SettingsDaemon.Utils.BootcStatus.parse_rpm_ostree_diff (
         "ostree diff commit from: x\nUpgraded:\n  oculus-settings-daemon 27.0-1.fc45 -> 27.0-2.fc45\nAdded:\n  oculus-settings-gamepad-27.0-1.fc45.x86_64\nRemoved:\n  foo-bar-1.0-2.fc45.noarch\n"
@@ -138,6 +146,7 @@ int main (string[] args) {
     Test.add_func ("/bootc/progress-event", test_progress_event);
     Test.add_func ("/bootc/rpm-ostree-diff", test_rpm_ostree_diff);
     Test.add_func ("/bootc/package-diff", test_package_diff);
+    Test.add_func ("/bootc/pinned-reference", test_pinned_reference);
 
     return Test.run ();
 }

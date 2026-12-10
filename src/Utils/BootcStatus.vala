@@ -245,6 +245,26 @@ public class SettingsDaemon.Utils.BootcStatus : Object {
         }
     }
 
+    /**
+     * Builds a registry reference pinned to a digest. skopeo rejects a reference that has both a
+     * tag and a digest, so the tag ("os-image:27.0") is dropped; a registry port is kept.
+     */
+    public static string pinned_reference (string image, string digest) {
+        var repository = image;
+
+        var at = repository.index_of_char ('@');
+        if (at >= 0) {
+            repository = repository.substring (0, at);
+        }
+
+        var colon = repository.last_index_of_char (':');
+        if (colon > repository.last_index_of_char ('/')) {
+            repository = repository.substring (0, colon);
+        }
+
+        return "docker://%s@%s".printf (repository, digest);
+    }
+
     /** Parses `rpm -qa --qf '%{NAME}\t%{EVR}\n'` (or a space-separated list) into name → EVR. */
     public static HashTable<string, string> parse_package_list (string text) {
         var packages = new HashTable<string, string> (str_hash, str_equal);

@@ -221,7 +221,7 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
         }
 
         try {
-            var config = yield run_command ({ "skopeo", "inspect", "--config", "docker://%s@%s".printf (image, digest) });
+            var config = yield run_command ({ "skopeo", "inspect", "--config", Utils.BootcStatus.pinned_reference (image, digest) });
             var parser = new Json.Parser ();
             parser.load_from_data (config);
 
@@ -233,8 +233,10 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
             var compressed = Base64.decode (labels.get_string_member (PACKAGES_LABEL));
             var converter = new ZlibDecompressor (ZlibCompressorFormat.GZIP);
             var stream = new ConverterInputStream (new MemoryInputStream.from_data (compressed), converter);
-            var bytes = yield stream.read_bytes_async (16 * 1024 * 1024);
-            var incoming = Utils.BootcStatus.parse_package_list ((string) bytes.get_data ());
+            // A single read can return a partial chunk, so read to the end; the output is NUL-terminated.
+            var output = new MemoryOutputStream (null, realloc, free);
+            yield output.splice_async (stream, OutputStreamSpliceFlags.CLOSE_TARGET, Priority.DEFAULT, null);
+            var incoming = Utils.BootcStatus.parse_package_list ((string) output.steal_data ());
             var installed = Utils.BootcStatus.parse_package_list (
                 yield run_command ({ "rpm", "-qa", "--qf", "%{NAME}\\t%{EVR}\\n" })
             );
