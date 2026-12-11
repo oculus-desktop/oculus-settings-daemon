@@ -74,7 +74,7 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
 
                 // Changed packages come from a label on the new image; fetched after announcing the
                 // update so a slow registry never delays it. Listeners re-read the details on change.
-                add_label_package_diff.begin (status.spec_image, check.digest, facts);
+                add_label_package_diff.begin (status.spec_image, check.digest);
             } else {
                 update_details = { {}, 0, {} };
                 update_state (UP_TO_DATE);
@@ -215,7 +215,7 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
     }
 
     /** Reads the package list label of the new image and diffs it with the installed packages. */
-    private async void add_label_package_diff (string image, string digest, string[] facts) {
+    private async void add_label_package_diff (string image, string digest) {
         if (image == "" || digest == "") {
             return;
         }
@@ -246,7 +246,14 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
                 return;
             }
 
-            var all = facts;
+            // Start from the facts already published: an array argument would be freed by the caller
+            // before this coroutine resumes.
+            string[] all = {};
+            foreach (unowned var fact in update_details.packages) {
+                if (!fact.has_prefix ("up:") && !fact.has_prefix ("add:") && !fact.has_prefix ("rm:")) {
+                    all += fact;
+                }
+            }
             foreach (var line in Utils.BootcStatus.diff_packages (installed, incoming)) {
                 all += line;
             }
