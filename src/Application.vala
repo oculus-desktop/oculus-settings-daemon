@@ -27,6 +27,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
     private Backends.GameNotifications game_notifications;
     private Backends.SteamGames steam_games;
     private Backends.AppBridge app_bridge;
+    private Backends.TunnelBridge tunnel_bridge;
 
     private const string FDO_ACCOUNTS_NAME = "org.freedesktop.Accounts";
     private const string FDO_ACCOUNTS_PATH = "/org/freedesktop/Accounts";
@@ -108,6 +109,9 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
 
         app_bridge = new Backends.AppBridge (connection);
         app_bridge.register ();
+
+        tunnel_bridge = new Backends.TunnelBridge (connection);
+        tunnel_bridge.register ();
 
         return true;
     }
