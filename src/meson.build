@@ -23,7 +23,6 @@ sources = files(
     'Backends/SystemUpdate/SystemDSystemUpdate.vala',
     'Backends/SystemUpdate/SystemUpdate.vala',
     'Backends/SystemUpdate/SystemUpdateProvider.vala',
-    'Backends/TunnelBridge.vala',
     'DBus/DesktopIntegration.vala',
     'DBus/ShellKeyGrabber.vala',
     'DBus/Sysupdate.vala',
@@ -38,7 +37,6 @@ sources = files(
     'Utils/SysupdateJob.vala',
     'Utils/SysupdateJobManager.vala',
     'Utils/SysupdateTarget.vala',
-    'Utils/TunnelPolicy.vala',
 )
 
 args = []
@@ -75,10 +73,6 @@ executable(
 bootc_status_dep = declare_dependency(sources: files('Utils/BootcStatus.vala'))
 app_bridge_dep = declare_dependency(
     sources: files('Utils/AppBridgePolicy.vala', 'Utils/CallerInfo.vala', 'Utils/SteamLibrary.vala'),
-    dependencies: posix_dep
-)
-tunnel_dep = declare_dependency(
-    sources: files('Utils/TunnelPolicy.vala', 'Utils/CallerInfo.vala'),
     dependencies: posix_dep
 )
 gaming_dep = declare_dependency(

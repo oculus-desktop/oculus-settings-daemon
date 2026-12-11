@@ -21,11 +21,3 @@ app_bridge_test = executable(
 )
 
 test('app-bridge', app_bridge_test)
-
-tunnel_bridge_test = executable(
-    'tunnel-bridge-test',
-    files('TunnelBridgeTest.vala'),
-    dependencies: [tunnel_dep, glib_dep, gio_dep],
-)
-
-test('tunnel-bridge', tunnel_bridge_test)

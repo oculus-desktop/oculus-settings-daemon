@@ -85,8 +85,3 @@ install_data(
     'app-bridge.conf',
     install_dir: datadir / 'oculus'
 )
-
-install_data(
-    'tunnel-bridge.conf',
-    install_dir: datadir / 'oculus'
-)
