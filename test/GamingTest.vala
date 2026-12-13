@@ -186,12 +186,78 @@ private void test_lutris_library () {
     }
     assert ("Exec=flatpak run net.lutris.Lutris lutris:rungameid/1\n" in contents);
     assert ("StartupWMClass=battle.net.exe\n" in contents);
+    assert ("PrefersNonDefaultGPU=true\n" in contents);
     assert ("Icon=net.lutris.Lutris\n" in contents);
 
     LutrisLibrary.sync_launchers (new GLib.GenericArray<LutrisLibrary.Game> (), user_data);
     assert (!FileUtils.test (entry, FileTest.EXISTS));
     // Launchers Lutris made itself stay
     assert (FileUtils.test (own_file, FileTest.EXISTS));
+}
+
+private void test_prefer_discrete_gpu () {
+    assert (SettingsDaemon.Utils.GameLaunchers.starts_game_app ("flatpak run net.lutris.Lutris lutris:rungameid/1"));
+    assert (SettingsDaemon.Utils.GameLaunchers.starts_game_app ("env LUTRIS_SKIP_INIT=1 flatpak run net.lutris.Lutris lutris:rungameid/1"));
+    assert (SettingsDaemon.Utils.GameLaunchers.starts_game_app ("/usr/bin/flatpak run --command=/app/bin/steam com.valvesoftware.Steam @@u %U @@"));
+    assert (SettingsDaemon.Utils.GameLaunchers.starts_game_app ("steam steam://rungameid/1091500"));
+    assert (SettingsDaemon.Utils.GameLaunchers.starts_game_app ("xdg-open steam://rungameid/1091500"));
+    assert (!SettingsDaemon.Utils.GameLaunchers.starts_game_app ("flatpak run org.mozilla.firefox %u"));
+    assert (!SettingsDaemon.Utils.GameLaunchers.starts_game_app ("gedit com.valvesoftware.Steam"));
+    assert (!SettingsDaemon.Utils.GameLaunchers.starts_game_app (""));
+
+    string dir;
+    try {
+        dir = DirUtils.make_tmp ("gpu-XXXXXX");
+        var shortcut = Path.build_filename (dir, "net.lutris.foo-1.desktop");
+        FileUtils.set_contents (shortcut, "[Desktop Entry]\nType=Application\nName=Foo\n"
+                                + "Exec=env LUTRIS_SKIP_INIT=1 flatpak run net.lutris.Lutris lutris:rungameid/1\n");
+        FileUtils.chmod (shortcut, 0750);
+        var chosen = Path.build_filename (dir, "chosen.desktop");
+        var chosen_text = "[Desktop Entry]\nExec=steam\nPrefersNonDefaultGPU=false\n";
+        FileUtils.set_contents (chosen, chosen_text);
+        var other = Path.build_filename (dir, "other.desktop");
+        var other_text = "[Desktop Entry]\nExec=true\n";
+        FileUtils.set_contents (other, other_text);
+
+        SettingsDaemon.Utils.GameLaunchers.prefer_discrete_gpu (dir);
+
+        string contents;
+        FileUtils.get_contents (shortcut, out contents);
+        assert ("PrefersNonDefaultGPU=true\n" in contents);
+        assert ("Name=Foo\n" in contents);
+        Posix.Stat info;
+        assert (Posix.stat (shortcut, out info) == 0);
+        assert ((info.st_mode & 0777) == 0750);
+        FileUtils.get_contents (chosen, out contents);
+        assert (contents == chosen_text);
+        FileUtils.get_contents (other, out contents);
+        assert (contents == other_text);
+
+        foreach (unowned var path in new string[] { shortcut, chosen, other }) {
+            FileUtils.remove (path);
+        }
+        DirUtils.remove (dir);
+    } catch (Error e) {
+        error (e.message);
+    }
+}
+
+private void test_gpu_choice () {
+    var choices = new Variant.parsed ("{'a': ('integrated', 'discrete'), 'b': ('default', 'default')}");
+    assert (SettingsDaemon.Utils.GpuLaunch.wants_discrete (null, "a", false));
+    assert (SettingsDaemon.Utils.GpuLaunch.wants_discrete (choices, "other", false));
+    assert (SettingsDaemon.Utils.GpuLaunch.wants_discrete (choices, "b", true));
+    assert (!SettingsDaemon.Utils.GpuLaunch.wants_discrete (choices, "a", false));
+    assert (SettingsDaemon.Utils.GpuLaunch.wants_discrete (choices, "a", true));
+
+    var gpus = new Variant.parsed (
+        "[{'Default': <true>, 'Environment': <['A', '1', 'B', '1']>}, "
+        + "{'Default': <false>, 'Environment': <['B', '2', 'C', '2']>}]"
+    );
+    var environment = SettingsDaemon.Utils.GpuLaunch.environment_for (gpus, true);
+    assert (environment.length == 4 && environment[0] == "B" && environment[1] == "2");
+    assert (SettingsDaemon.Utils.GpuLaunch.choice_file (gpus, true) == "A\nB=2\nC=2\n");
+    assert (SettingsDaemon.Utils.GpuLaunch.choice_file (gpus, false) == "A=1\nB=1\nC\n");
 }
 
 public static int main (string[] args) {
@@ -201,5 +267,7 @@ public static int main (string[] args) {
     Test.add_func ("/steam/manifest", test_manifest);
     Test.add_func ("/steam/launchers", test_launchers);
     Test.add_func ("/gaming/quiet", test_quiet);
+    Test.add_func ("/gaming/prefer-discrete-gpu", test_prefer_discrete_gpu);
+    Test.add_func ("/gaming/gpu-choice", test_gpu_choice);
     return Test.run ();
 }

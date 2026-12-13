@@ -243,6 +243,7 @@ namespace SettingsDaemon.Utils.SteamLibrary {
         entry.set_string (group, KeyFileDesktop.KEY_ICON, icon);
         entry.set_string (group, KeyFileDesktop.KEY_CATEGORIES, "Game;");
         entry.set_boolean (group, KeyFileDesktop.KEY_TERMINAL, false);
+        entry.set_boolean (group, GameLaunchers.KEY_PREFERS_DISCRETE_GPU, true);
         entry.set_string (group, KeyFileDesktop.KEY_STARTUP_WM_CLASS, "steam_app_%s".printf (game.app_id));
         return entry.to_data ();
     }

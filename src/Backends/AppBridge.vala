@@ -132,10 +132,10 @@ public class SettingsDaemon.Backends.AppBridge : GLib.Object {
         Subprocess process;
         try {
             // No shell, no environment or working directory from the caller
-            process = new Subprocess.newv (
-                Utils.AppBridgePolicy.build_command (app_id, arch, branch, installation, args),
-                SubprocessFlags.STDIN_INHERIT
-            );
+            var launcher = new SubprocessLauncher (SubprocessFlags.STDIN_INHERIT);
+            // What Lutris starts here is a game or a game launcher, as if from its own menu entry
+            Utils.GpuLaunch.apply (launcher, app_id);
+            process = launcher.spawnv (Utils.AppBridgePolicy.build_command (app_id, arch, branch, installation, args));
         } catch (Error e) {
             throw new DBusError.FAILED ("Could not start %s: %s", app_id, e.message);
         }

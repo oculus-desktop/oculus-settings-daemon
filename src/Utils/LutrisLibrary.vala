@@ -151,6 +151,7 @@ namespace SettingsDaemon.Utils.LutrisLibrary {
         entry.set_string (group, KeyFileDesktop.KEY_ICON, icon);
         entry.set_string (group, KeyFileDesktop.KEY_CATEGORIES, "Game;");
         entry.set_boolean (group, KeyFileDesktop.KEY_TERMINAL, false);
+        entry.set_boolean (group, GameLaunchers.KEY_PREFERS_DISCRETE_GPU, true);
         if (game.wm_class != null) {
             entry.set_string (group, KeyFileDesktop.KEY_STARTUP_WM_CLASS, game.wm_class);
         }

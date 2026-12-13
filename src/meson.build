@@ -9,6 +9,7 @@ sources = files(
     'Backends/GameNotifications.vala',
     'Backends/GamepadActivity.vala',
     'Backends/GamepadNotifier.vala',
+    'Backends/GpuChoiceFiles.vala',
     'Backends/Housekeeping.vala',
     'Backends/InterfaceSettings.vala',
     'Backends/KeyboardSettings.vala',
@@ -17,6 +18,7 @@ sources = files(
     'Backends/GpuMode.vala',
     'Backends/NvidiaSecureBoot.vala',
     'Backends/PowerProfilesSync.vala',
+    'Backends/GameLauncherGpu.vala',
     'Backends/LutrisGames.vala',
     'Backends/PrefersColorSchemeSettings.vala',
     'Backends/SteamGames.vala',
@@ -33,6 +35,7 @@ sources = files(
     'Utils/CallerInfo.vala',
     'Utils/GameLaunchers.vala',
     'Utils/GameQuiet.vala',
+    'Utils/GpuLaunch.vala',
     'Utils/LutrisLibrary.vala',
     'Utils/PkUtils.vala',
     'Utils/SessionUtils.vala',
@@ -79,9 +82,10 @@ executable(
 bootc_status_dep = declare_dependency(sources: files('Utils/BootcStatus.vala'))
 app_bridge_dep = declare_dependency(
     sources: files(
-        'Utils/AppBridgePolicy.vala', 'Utils/CallerInfo.vala', 'Utils/GameLaunchers.vala', 'Utils/SteamLibrary.vala'
+        'Utils/AppBridgePolicy.vala', 'Utils/CallerInfo.vala', 'Utils/GameLaunchers.vala', 'Utils/GpuLaunch.vala',
+        'Utils/LutrisLibrary.vala', 'Utils/SteamLibrary.vala'
     ),
-    dependencies: posix_dep
+    dependencies: [posix_dep, sqlite_dep]
 )
 tunnel_dep = declare_dependency(
     sources: files('Utils/TunnelPolicy.vala', 'Utils/CallerInfo.vala'),
@@ -89,7 +93,8 @@ tunnel_dep = declare_dependency(
 )
 gaming_dep = declare_dependency(
     sources: files(
-        'Utils/GameLaunchers.vala', 'Utils/GameQuiet.vala', 'Utils/LutrisLibrary.vala', 'Utils/SteamLibrary.vala'
+        'Utils/GameLaunchers.vala', 'Utils/GameQuiet.vala', 'Utils/GpuLaunch.vala', 'Utils/LutrisLibrary.vala',
+        'Utils/SteamLibrary.vala'
     ),
     dependencies: [posix_dep, sqlite_dep]
 )

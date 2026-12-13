@@ -27,6 +27,8 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
     private Backends.GameNotifications game_notifications;
     private Backends.SteamGames steam_games;
     private Backends.LutrisGames lutris_games;
+    private Backends.GameLauncherGpu game_launcher_gpu;
+    private Backends.GpuChoiceFiles gpu_choice_files;
     private Backends.AppBridge app_bridge;
     private Backends.TunnelBridge tunnel_bridge;
 
@@ -73,6 +75,8 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
         game_notifications = new Backends.GameNotifications ();
         steam_games = new Backends.SteamGames ();
         lutris_games = new Backends.LutrisGames ();
+        game_launcher_gpu = new Backends.GameLauncherGpu ();
+        gpu_choice_files = new Backends.GpuChoiceFiles ();
 
         var show_hardware_action = new GLib.SimpleAction ("show-hardware", null);
         show_hardware_action.activate.connect (() => {

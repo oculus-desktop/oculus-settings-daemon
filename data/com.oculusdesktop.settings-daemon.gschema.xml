@@ -190,7 +190,7 @@
       <description>
         Maps an application ID to a pair of choices, the first used while plugged in and the second while on
         battery. Each choice is “default” (follow the app's own preference), “integrated” or “discrete”. Only
-        launchers that know about this setting (the dock and the Applications menu) apply it, and only on
+        launchers that know about this setting (the dock, the Applications menu and the app bridge) apply it, and only on
         computers with more than one graphics card.
       </description>
     </key>
