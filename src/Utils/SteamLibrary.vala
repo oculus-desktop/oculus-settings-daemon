@@ -254,39 +254,12 @@ namespace SettingsDaemon.Utils.SteamLibrary {
     public void sync_launchers (
         GLib.HashTable<string, Game> games, string? root, string home, string applications_dir
     ) {
-        DirUtils.create_with_parents (applications_dir, 0755);
-
-        var wanted = new GLib.GenericSet<string> (str_hash, str_equal);
+        var entries = new GLib.HashTable<string, string> (str_hash, str_equal);
         games.foreach ((app_id, game) => {
-            var name = DESKTOP_PREFIX + app_id + ".desktop";
-            wanted.add (name);
-
-            var path = Path.build_filename (applications_dir, name);
             var contents = desktop_entry (game, icon_for (root, home, app_id));
-            if (read_text (path) != contents) {
-                try {
-                    FileUtils.set_contents (path, contents);
-                } catch (FileError e) {
-                    warning ("Can't write %s: %s", path, e.message);
-                }
-            }
+            entries[DESKTOP_PREFIX + app_id + ".desktop"] = contents;
         });
 
-        try {
-            var listing = Dir.open (applications_dir);
-            string[] stale = {};
-            unowned string? entry;
-            while ((entry = listing.read_name ()) != null) {
-                if (entry.has_prefix (DESKTOP_PREFIX) && entry.has_suffix (".desktop") && !wanted.contains (entry)) {
-                    stale += entry;
-                }
-            }
-
-            foreach (unowned var name in stale) {
-                FileUtils.remove (Path.build_filename (applications_dir, name));
-            }
-        } catch (FileError e) {
-            warning ("Can't read %s: %s", applications_dir, e.message);
-        }
+        GameLaunchers.sync (entries, DESKTOP_PREFIX, applications_dir);
     }
 }

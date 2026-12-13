@@ -34,7 +34,7 @@ public class SettingsDaemon.Backends.SteamGames : GLib.Object {
     }
 
     /** Where Flatpak keeps the apps of the user and the system installation. */
-    private static string[] app_dirs () {
+    public static string[] app_dirs () {
         unowned var system = Environment.get_variable ("FLATPAK_SYSTEM_DIR");
         return {
             Path.build_filename (Environment.get_user_data_dir (), "flatpak", "app"),
@@ -42,9 +42,9 @@ public class SettingsDaemon.Backends.SteamGames : GLib.Object {
         };
     }
 
-    private static bool steam_installed () {
+    public static bool app_installed (string app_id) {
         foreach (unowned var dir in app_dirs ()) {
-            if (FileUtils.test (Path.build_filename (dir, Utils.SteamLibrary.APP_ID), FileTest.IS_DIR)) {
+            if (FileUtils.test (Path.build_filename (dir, app_id), FileTest.IS_DIR)) {
                 return true;
             }
         }
@@ -57,7 +57,7 @@ public class SettingsDaemon.Backends.SteamGames : GLib.Object {
         var root = Utils.SteamLibrary.find_root (home);
 
         var games = new GLib.HashTable<string, Utils.SteamLibrary.Game> (str_hash, str_equal);
-        if (root != null && settings.get_boolean ("games-in-menu") && steam_installed ()) {
+        if (root != null && settings.get_boolean ("games-in-menu") && app_installed (Utils.SteamLibrary.APP_ID)) {
             games = Utils.SteamLibrary.installed_games (root, home);
         }
 

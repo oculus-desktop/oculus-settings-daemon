@@ -145,8 +145,58 @@ private void test_quiet () {
     assert (!quiet.do_not_disturb);
 }
 
+private void test_lutris_library () {
+    assert (LutrisLibrary.parse_exe ("game:\n  exe: drive_c/A B/Foo Launcher.exe\n  prefix: /x\n")
+            == "drive_c/A B/Foo Launcher.exe");
+    assert (LutrisLibrary.parse_exe ("game:\n  exe: 'C:\\G\\x.exe'\n") == "C:\\G\\x.exe");
+    assert (LutrisLibrary.parse_exe ("script:\n  game:\n    exe: no.exe\n") == null);
+
+    assert (LutrisLibrary.wm_class_for ("drive_c/Battle.net/Battle.net Launcher.exe") == "battle.net.exe");
+    assert (LutrisLibrary.wm_class_for ("C:\\Games\\Witcher3.exe") == "witcher3.exe");
+    assert (LutrisLibrary.wm_class_for ("drive_c/x/Launcher.exe") == null);
+    assert (LutrisLibrary.wm_class_for ("/usr/bin/supertux") == null);
+
+    var home = new_home ();
+    var data = LutrisLibrary.data_dir (home);
+    var user_data = Path.build_filename (home, ".local", "share");
+    var applications = Path.build_filename (user_data, "applications");
+    assert (LutrisLibrary.installed_games (home).length == 0);
+
+    put_file (Path.build_filename (data, "games", "bnet-1.yml"), "game:\n  exe: drive_c/Battle.net Launcher.exe\n");
+    Sqlite.Database db;
+    assert (Sqlite.Database.open (Path.build_filename (data, "pga.db"), out db) == Sqlite.OK);
+    assert (db.exec ("CREATE TABLE games (id INTEGER PRIMARY KEY, name TEXT, slug TEXT, runner TEXT, "
+                     + "configpath TEXT, installed INTEGER);"
+                     + "INSERT INTO games VALUES (1, 'Battle.net', 'battlenet', 'wine', 'bnet-1', 1);"
+                     + "INSERT INTO games VALUES (2, 'Removed', 'removed', 'wine', 'x', 0);"
+                     + "INSERT INTO games VALUES (3, 'From Steam', 's', 'steam', 'x', 1);") == Sqlite.OK);
+
+    var games = LutrisLibrary.installed_games (home);
+    assert (games.length == 1 && games[0].wm_class == "battle.net.exe");
+
+    var own_file = Path.build_filename (applications, "net.lutris.Lutris.battlenet-1.desktop");
+    put_file (own_file, "[Desktop Entry]\n");
+    LutrisLibrary.sync_launchers (games, user_data);
+    var entry = Path.build_filename (applications, "net.lutris.Lutris.game.1.desktop");
+    string contents;
+    try {
+        FileUtils.get_contents (entry, out contents);
+    } catch (FileError e) {
+        error (e.message);
+    }
+    assert ("Exec=flatpak run net.lutris.Lutris lutris:rungameid/1\n" in contents);
+    assert ("StartupWMClass=battle.net.exe\n" in contents);
+    assert ("Icon=net.lutris.Lutris\n" in contents);
+
+    LutrisLibrary.sync_launchers (new GLib.GenericArray<LutrisLibrary.Game> (), user_data);
+    assert (!FileUtils.test (entry, FileTest.EXISTS));
+    // Launchers Lutris made itself stay
+    assert (FileUtils.test (own_file, FileTest.EXISTS));
+}
+
 public static int main (string[] args) {
     Test.init (ref args);
+    Test.add_func ("/gaming/lutris-library", test_lutris_library);
     Test.add_func ("/steam/vdf", test_vdf);
     Test.add_func ("/steam/manifest", test_manifest);
     Test.add_func ("/steam/launchers", test_launchers);

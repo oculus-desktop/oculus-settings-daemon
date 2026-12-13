@@ -26,6 +26,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
     private Backends.GamepadActivity gamepad_activity;
     private Backends.GameNotifications game_notifications;
     private Backends.SteamGames steam_games;
+    private Backends.LutrisGames lutris_games;
     private Backends.AppBridge app_bridge;
     private Backends.TunnelBridge tunnel_bridge;
 
@@ -71,6 +72,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
         gamepad_activity = new Backends.GamepadActivity ();
         game_notifications = new Backends.GameNotifications ();
         steam_games = new Backends.SteamGames ();
+        lutris_games = new Backends.LutrisGames ();
 
         var show_hardware_action = new GLib.SimpleAction ("show-hardware", null);
         show_hardware_action.activate.connect (() => {

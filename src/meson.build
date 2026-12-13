@@ -17,6 +17,7 @@ sources = files(
     'Backends/GpuMode.vala',
     'Backends/NvidiaSecureBoot.vala',
     'Backends/PowerProfilesSync.vala',
+    'Backends/LutrisGames.vala',
     'Backends/PrefersColorSchemeSettings.vala',
     'Backends/SteamGames.vala',
     'Backends/SystemUpdate/Bootc.vala',
@@ -30,7 +31,9 @@ sources = files(
     'Utils/AppBridgePolicy.vala',
     'Utils/BootcStatus.vala',
     'Utils/CallerInfo.vala',
+    'Utils/GameLaunchers.vala',
     'Utils/GameQuiet.vala',
+    'Utils/LutrisLibrary.vala',
     'Utils/PkUtils.vala',
     'Utils/SessionUtils.vala',
     'Utils/SteamLibrary.vala',
@@ -55,6 +58,7 @@ deps = [
     manette_dep,
     m_dep,
     posix_dep,
+    sqlite_dep,
 ]
 
 if with_packagekit
@@ -74,7 +78,9 @@ executable(
 # Parser sources shared with the unit tests (no GUI dependencies)
 bootc_status_dep = declare_dependency(sources: files('Utils/BootcStatus.vala'))
 app_bridge_dep = declare_dependency(
-    sources: files('Utils/AppBridgePolicy.vala', 'Utils/CallerInfo.vala', 'Utils/SteamLibrary.vala'),
+    sources: files(
+        'Utils/AppBridgePolicy.vala', 'Utils/CallerInfo.vala', 'Utils/GameLaunchers.vala', 'Utils/SteamLibrary.vala'
+    ),
     dependencies: posix_dep
 )
 tunnel_dep = declare_dependency(
@@ -82,6 +88,8 @@ tunnel_dep = declare_dependency(
     dependencies: posix_dep
 )
 gaming_dep = declare_dependency(
-    sources: files('Utils/GameQuiet.vala', 'Utils/SteamLibrary.vala'),
-    dependencies: posix_dep
+    sources: files(
+        'Utils/GameLaunchers.vala', 'Utils/GameQuiet.vala', 'Utils/LutrisLibrary.vala', 'Utils/SteamLibrary.vala'
+    ),
+    dependencies: [posix_dep, sqlite_dep]
 )

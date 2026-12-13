@@ -18,6 +18,7 @@ json_dep = dependency('json-glib-1.0')
 manette_dep = dependency('manette-0.2')
 with_packagekit = get_option('packagekit')
 pk_dep = dependency('packagekit-glib2', required: with_packagekit)
+sqlite_dep = dependency('sqlite3')
 i18n = import('i18n')
 gettext_name = meson.project_name()
 
