@@ -4,11 +4,11 @@
  */
 
 /**
- * Steam and Lutris also get started by links, files and the command line, which choose no GPU. Their startup scripts
- * then read the choice from a file this keeps in each app's configuration folder.
+ * Steam, Lutris and Nexus Launcher also get started by links, files and the command line, which choose no GPU. Their
+ * startup scripts then read the choice from a file this keeps in each app's configuration folder.
  */
 public class SettingsDaemon.Backends.GpuChoiceFiles : GLib.Object {
-    private const string[] APPS = { Utils.SteamLibrary.APP_ID, Utils.LutrisLibrary.APP_ID };
+    private const string[] APPS = { Utils.SteamLibrary.APP_ID, Utils.LutrisLibrary.APP_ID, "org.xodusgaming.nexus" };
     private const uint SETTLE_SECONDS = 1;
 
     private GLib.Settings settings;
@@ -36,7 +36,7 @@ public class SettingsDaemon.Backends.GpuChoiceFiles : GLib.Object {
             debug ("UPower not available: %s", e.message);
         }
 
-        // Installing Steam or Lutris
+        // Installing one of them
         foreach (unowned var dir in SteamGames.app_dirs ()) {
             try {
                 var monitor = File.new_for_path (dir).monitor_directory (FileMonitorFlags.WATCH_MOVES);
