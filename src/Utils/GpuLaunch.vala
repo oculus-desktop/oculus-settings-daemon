@@ -88,8 +88,23 @@ namespace SettingsDaemon.Utils.GpuLaunch {
         }
     }
 
+    /** False when NVIDIA draws everything or no monitor is on the integrated GPU, see /usr/libexec/oculus-gpu-mode. */
+    private bool gpu_choice_allowed () {
+        try {
+            string contents;
+            FileUtils.get_contents ("/run/oculus/gpu-mode.json", out contents);
+            return !contents.contains ("\"gpu_choice\":false");
+        } catch (FileError e) {
+            return true;
+        }
+    }
+
     /** switcheroo-control's GPUs, or null when there is only one to choose from. */
     public Variant? gpus () {
+        if (!gpu_choice_allowed ()) {
+            return null;
+        }
+
         var gpus = system_property ("net.hadess.SwitcherooControl", "/net/hadess/SwitcherooControl", "GPUs");
         return gpus != null && gpus.n_children () >= 2 ? gpus : null;
     }
