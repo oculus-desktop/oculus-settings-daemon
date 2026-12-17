@@ -16,11 +16,12 @@ exec dbus-run-session -- bash -c '
     for _ in $(seq 50); do [ -S "$XDG_RUNTIME_DIR/$SOCKET" ] && break; sleep 0.2; done
     export WAYLAND_DISPLAY=$SOCKET GDK_BACKEND=wayland GTK_A11Y=none NO_AT_BRIDGE=1
 
-    work=$XDG_RUNTIME_DIR/$SOCKET.work; mkdir -p $work/bin $work/sys/exports/share/applications
+    work=$XDG_RUNTIME_DIR/$SOCKET.work; export WORK=$work; mkdir -p $work/bin $work/sys/exports/share/applications
     for id in org.example.Game org.example.Editor; do mkdir -p $work/sys/app/$id/x86_64/stable; done
     printf "[Desktop Entry]\nName=Example Game\nCategories=Game;\n" >$work/sys/exports/share/applications/org.example.Game.desktop
     printf "[Desktop Entry]\nName=Example Editor\nCategories=Utility;\n" >$work/sys/exports/share/applications/org.example.Editor.desktop
-    printf "[Callers]\nApps=$APP;\n[Launchers]\nApps=\n" >$work/policy.conf
+    printf "[Callers]\nApps=$APP;\n[Launchers]\nApps=\n[GamesFolders]\nApps=$APP;\n" >$work/policy.conf
+    mkdir -p $work/drive/Games $work/outside
     printf "#!/bin/sh\nprintf \"%%s\\\\n\" \"\$@\" >$work/argv\nexit 5\n" >$work/bin/flatpak; chmod +x $work/bin/flatpak
 
     mkdir -p $work/schemas && cp $SRC/data/*.gschema.xml $work/schemas/ && glib-compile-schemas $work/schemas
@@ -34,7 +35,11 @@ GLib.timeout_add_seconds(120, sys.exit)
 GLib.MainLoop().run()" &
     stub_pid=$!
 
-    PATH=$work/bin:$PATH FLATPAK_SYSTEM_DIR=$work/sys XDG_DATA_HOME=$work/data OCULUS_APP_BRIDGE_POLICY=$work/policy.conf \
+    # A stand-in for the desktop portal folder chooser (see fake-folder-portal.py)
+    python3 $SRC/tools/fake-folder-portal.py >$work/portal.log 2>&1 &
+    portal_pid=$!
+
+    OCULUS_GAMES_FOLDER_ROOTS=$work/drive PATH=$work/bin:$PATH FLATPAK_SYSTEM_DIR=$work/sys XDG_DATA_HOME=$work/data OCULUS_APP_BRIDGE_POLICY=$work/policy.conf \
         GSETTINGS_SCHEMA_DIR=$work/schemas GSETTINGS_BACKEND=memory \
         $BUILD/src/com.oculusdesktop.settings-daemon >$work/daemon.log 2>&1 &
     daemon_pid=$!
@@ -57,7 +62,12 @@ def call(method, args, reply):
     return bus.call_sync("com.oculusdesktop.AppBridge", "/com/oculusdesktop/AppBridge", "com.oculusdesktop.AppBridge",
                          method, args, GLib.VariantType(reply), 0, 5000, None)
 try:
-    if sys.argv[1] == "list":
+    if sys.argv[1] == "folder":
+        print("FOLDER", repr(call("AddGamesFolder", None, "(s)").unpack()[0]))
+    elif sys.argv[1] == "restart":
+        call("RestartApp", GLib.Variant("(as)", (sys.argv[2:],)), "()")
+        print("RESTARTING")
+    elif sys.argv[1] == "list":
         print("APPS", sorted(a[0] for a in call("ListApps", None, "(a(sssss))").unpack()[0]))
     else:
         sel = {k: GLib.Variant("s", v) for k, v in (x.split("=", 1) for x in sys.argv[3].split(",") if x)}
@@ -97,7 +107,38 @@ PY
     check "a non-game app is refused" "echo \"\$out\" | grep -q \"cannot be started\""
     check "nothing was started by the refusals" "[ ! -e $work/argv ]"
 
-    kill $daemon_pid $mutter_pid $stub_pid 2>/dev/null
+    # --- games folders: the user picks in the portal dialog, the app names no path
+    overrides=$work/data/flatpak/overrides/$APP
+    echo "$work/drive/Games" >$work/choice
+    out=$(as_app folder)
+    check "a folder on the drive is allowed and named back" "echo \"\$out\" | grep -q \"FOLDER .*drive/Games\""
+    check "the override is written for the caller, as a plain filesystems entry" \
+        "grep -q \"^filesystems=.*drive/Games;\" $overrides"
+    check "the dialog asked for a directory" "grep -q \"directory.*True\" $work/portal-options"
+    out=$(as_app folder); n=$(grep -o "drive/Games" $overrides | wc -l)
+    check "asking again does not repeat the entry" "[ \"\$n\" = 1 ]"
+
+    for bad in "$work/outside" "$work/drive" "/usr" "$HOME"; do
+        echo "$bad" >$work/choice; before=$(cat $overrides)
+        out=$(as_app folder)
+        check "refused: $bad" "echo \"\$out\" | grep -q ERROR && [ \"\$(cat $overrides)\" = \"\$before\" ]"
+    done
+    rm -f $work/choice; before=$(cat $overrides)
+    out=$(as_app folder)
+    check "cancelling gives nothing and writes nothing" "echo \"\$out\" | grep -q \"FOLDER ''\" && [ \"\$(cat $overrides)\" = \"\$before\" ]"
+
+    out=$(flatpak run --command=python3 $APP "$shared/client.py" folder 2>&1)
+    check "without the bus grant the app cannot ask" "echo \"\$out\" | grep -q ERROR"
+
+    out=$(as_app restart --filesystem=host)
+    check "RestartApp refuses an option" "echo \"\$out\" | grep -q \"Arguments must be text\""
+    check "...and starts nothing" "[ ! -e $work/argv ]"
+    out=$(as_app restart lutris:install/example)
+    for _ in $(seq 40); do [ -e $work/argv ] && break; sleep 0.25; done
+    check "RestartApp starts the calling app again, once it has quit, with its words after the app ID" \
+        "[ \"\$(tr \"\n\" \" \" <$work/argv)\" = \"run $APP lutris:install/example \" ]"
+
+    kill $daemon_pid $mutter_pid $stub_pid $portal_pid 2>/dev/null
     [ -n "$KEEP" ] || rm -rf "$shared/client.py" $work
     exit $fail
 '

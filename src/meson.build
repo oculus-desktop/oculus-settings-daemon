@@ -33,6 +33,7 @@ sources = files(
     'Utils/AppBridgePolicy.vala',
     'Utils/BootcStatus.vala',
     'Utils/CallerInfo.vala',
+    'Utils/FolderChooser.vala',
     'Utils/GameLaunchers.vala',
     'Utils/GameQuiet.vala',
     'Utils/GpuLaunch.vala',
