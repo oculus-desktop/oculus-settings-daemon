@@ -8,5 +8,6 @@ WantedBy=gnome-session-initialized.target
 [Service]
 Type=exec
 ExecStart=@bindir@/com.oculusdesktop.settings-daemon
-Restart=on-failure
+Restart=always
+RestartSec=2
 Slice=session.slice
