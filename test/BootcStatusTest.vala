@@ -133,6 +133,21 @@ void test_rpm_ostree_diff () {
     assert (lines[2] == "rm: foo-bar 1.0-2.fc45");
 }
 
+void test_blocked_facts () {
+    try {
+        var apps = DirUtils.make_tmp ("bootc-apps-XXXXXX");
+        assert (DirUtils.create_with_parents (Path.build_filename (apps, "com.example.App", "current"), 0755) == 0);
+        // Left behind by an uninstall that kept something: not installed
+        assert (DirUtils.create (Path.build_filename (apps, "com.example.Removed"), 0755) == 0);
+        var facts = SettingsDaemon.Utils.BootcStatus.blocked_facts (
+            "com.example.App\tlibgone.so.1\ncom.example.Removed\tx\nnonsense\n", apps);
+        assert (facts.length == 1);
+        assert (facts[0] == "blocked: com.example.App\tlibgone.so.1");
+    } catch (Error e) {
+        error ("%s", e.message);
+    }
+}
+
 int main (string[] args) {
     Test.init (ref args);
     fixtures_dir = args.length > 1 ? args[1] : "fixtures";
@@ -147,6 +162,8 @@ int main (string[] args) {
     Test.add_func ("/bootc/rpm-ostree-diff", test_rpm_ostree_diff);
     Test.add_func ("/bootc/package-diff", test_package_diff);
     Test.add_func ("/bootc/pinned-reference", test_pinned_reference);
+
+    Test.add_func ("/bootc/blocked-facts", test_blocked_facts);
 
     return Test.run ();
 }

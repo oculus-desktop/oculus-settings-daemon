@@ -50,6 +50,22 @@ public class SettingsDaemon.Utils.BootcStatus : Object {
     public BootcDeployment? staged { get; private set; default = null; }
     public BootcDeployment? rollback { get; private set; default = null; }
 
+    /**
+     * Facts for the apps holding an update back, from the lines of os-image's oculus-upgrade-check
+     * ("<app-id>\t<what is missing>"). An app uninstalled since (no deployment in `apps`, Flatpak's app folder) is
+     * left out: the list is only written again at the next check.
+     */
+    public static string[] blocked_facts (string contents, string apps) {
+        string[] facts = {};
+        foreach (unowned var line in contents.split ("\n")) {
+            var tab = line.index_of_char ('\t');
+            if (tab > 0 && FileUtils.test (Path.build_filename (apps, line.substring (0, tab), "current"), FileTest.EXISTS)) {
+                facts += "blocked: " + line;
+            }
+        }
+        return facts;
+    }
+
     public static BootcStatus parse (string json) throws Error {
         var parser = new Json.Parser ();
         parser.load_from_data (json);

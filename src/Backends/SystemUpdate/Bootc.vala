@@ -16,6 +16,9 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
     private const string SNAPSHOT_DIR = "/run/oculus";
     private const string SNAPSHOT_TOOL = "/usr/libexec/oculus-bootc-status-snapshot";
 
+    // Apps with services are always installed for everyone
+    private const string APPS_DIR = "/var/lib/flatpak/app";
+
     private static Settings settings = new GLib.Settings ("io.elementary.settings-daemon.system-update");
 
     private PkUtils.CurrentState current_state;
@@ -68,6 +71,9 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
                 facts += "download: %s %u".printf (check.download_size.to_string (), check.added_layers);
                 facts += "total: %s %u".printf (check.total_size.to_string (), check.total_layers);
                 facts += "removed: %s %u".printf (check.removed_size.to_string (), check.removed_layers);
+                foreach (unowned var fact in read_blocked ()) {
+                    facts += fact;
+                }
 
                 update_details = { facts, check.download_size, { UpdateInfo.IMPORTANT } };
                 update_state (AVAILABLE);
@@ -154,6 +160,17 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
             }
 
             critical ("Failed to stage update: %s", e.message);
+            // The helper refuses while installed apps would stop working, and has just listed them
+            string[] facts = {};
+            foreach (unowned var fact in update_details.packages) {
+                if (!fact.has_prefix ("blocked:")) {
+                    facts += fact;
+                }
+            }
+            foreach (unowned var fact in read_blocked ()) {
+                facts += fact;
+            }
+            update_details = { facts, update_details.size, update_details.info };
             update_state (ERROR, e.message);
         }
     }
@@ -271,6 +288,11 @@ public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
         }
 
         return deployment.short_digest != "" ? deployment.short_digest : _("Oculus Desktop");
+    }
+
+    private string[] read_blocked () {
+        var contents = read_snapshot ("upgrade-blocked");
+        return contents == null ? new string[0] : Utils.BootcStatus.blocked_facts (contents, APPS_DIR);
     }
 
     private string? read_snapshot (string name) {
