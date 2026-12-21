@@ -27,7 +27,7 @@ private AppBridgePolicy.Policy make_policy (string root) {
     put_file (
         path,
         "[Callers]\nApps=net.lutris.Lutris;\n[Launchers]\nApps=com.valvesoftware.Steam;\n" +
-        "[GamesFolders]\nApps=net.lutris.Lutris;org.xodusgaming.nexus;\n"
+        "[GamesFolders]\nApps=net.lutris.Lutris;org.xodusgaming.nexus;io.github.gloriouseggroll.openbnet;\n"
     );
     return AppBridgePolicy.Policy.load (path);
 }
@@ -60,6 +60,7 @@ private void test_policy () {
     // Games folders are their own list: being a caller is not enough, and neither is being a launcher
     assert (policy.games_folder_allowed ("net.lutris.Lutris"));
     assert (policy.games_folder_allowed ("org.xodusgaming.nexus"));
+    assert (policy.games_folder_allowed ("io.github.gloriouseggroll.openbnet"));
     assert (!policy.games_folder_allowed ("com.valvesoftware.Steam"));
     assert (!policy.games_folder_allowed ("org.example.Other"));
     assert (!policy.games_folder_allowed (null));
