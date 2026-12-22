@@ -4,12 +4,13 @@
  */
 
 /**
- * Steam, Lutris, Nexus Launcher and openbnet also get started by links, files and the command line, which choose no GPU. Their
+ * Steam, Lutris, Nexus Launcher, openbnet and the Epic Games Launcher also get started by links, files and the command line, which choose no GPU. Their
  * startup scripts then read the choice from a file this keeps in each app's configuration folder.
  */
 public class SettingsDaemon.Backends.GpuChoiceFiles : GLib.Object {
     private const string[] APPS = {
-        Utils.SteamLibrary.APP_ID, Utils.LutrisLibrary.APP_ID, "org.xodusgaming.nexus", "io.github.gloriouseggroll.openbnet"
+        Utils.SteamLibrary.APP_ID, Utils.LutrisLibrary.APP_ID, "org.xodusgaming.nexus", "io.github.gloriouseggroll.openbnet",
+        "com.epicgames.launcher"
     };
     private const uint SETTLE_SECONDS = 1;
 

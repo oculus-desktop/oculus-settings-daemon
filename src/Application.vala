@@ -29,6 +29,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
     private Backends.LutrisGames lutris_games;
     private Backends.GameLauncherGpu game_launcher_gpu;
     private Backends.GpuChoiceFiles gpu_choice_files;
+    private Backends.GameDriveMigration game_drive_migration;
     private Backends.AppBridge app_bridge;
     private Backends.TunnelBridge tunnel_bridge;
 
@@ -77,6 +78,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
         lutris_games = new Backends.LutrisGames ();
         game_launcher_gpu = new Backends.GameLauncherGpu ();
         gpu_choice_files = new Backends.GpuChoiceFiles ();
+        game_drive_migration = new Backends.GameDriveMigration (this);
 
         var show_hardware_action = new GLib.SimpleAction ("show-hardware", null);
         show_hardware_action.activate.connect (() => {

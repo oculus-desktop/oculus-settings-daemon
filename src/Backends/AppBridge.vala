@@ -8,10 +8,6 @@
  * `--talk-name=org.freedesktop.Flatpak`. Its own bus name, so it is not a host app's name. The caller is found
  * out from its sandbox (like xdg-desktop-portal does), never taken from an argument, and there is no way to pass
  * a Flatpak option: see Utils/AppBridgePolicy.vala and docs/adr/0016-sandbox-bridges.md.
- *
- * Two more things for the game launchers in the policy's [GamesFolders]: AddGamesFolder, which makes a folder on a drive
- * writable for the caller after the user picks it in a dialog the daemon shows, and RestartApp, which starts the caller
- * again once it has quit (the new folder is a mount that only a new sandbox has).
  */
 public struct SettingsDaemon.Backends.SteamAccount {
     public string id;
@@ -29,22 +25,9 @@ public class SettingsDaemon.Backends.AppBridge : GLib.Object {
     private uint name_id = 0;
     private uint next_handle = 1;
     private GLib.HashTable<string, int> running = new GLib.HashTable<string, int> (str_hash, str_equal);
-    // Apps with a folder dialog open or a restart pending: one each
-    private GLib.HashTable<string, bool> asking = new GLib.HashTable<string, bool> (str_hash, str_equal);
-    private GLib.HashTable<string, bool> restarting = new GLib.HashTable<string, bool> (str_hash, str_equal);
-    private string? overrides_data_dir;
-    private string[] games_folder_roots = Utils.AppBridgePolicy.GAMES_FOLDER_ROOTS;
-    // How long the caller has to quit after RestartApp
-    private const uint RESTART_WAIT_SECONDS = 30;
 
     public AppBridge (DBusConnection connection, string? policy_path = null) {
         this.connection = connection;
-        // Only the end-to-end test sets this: a colon-separated list standing in for /var/mnt, /run/media and /media
-        unowned var roots = Environment.get_variable ("OCULUS_GAMES_FOLDER_ROOTS");
-        if (roots != null && roots != "") {
-            games_folder_roots = roots.split (":");
-        }
-
         policy = Utils.AppBridgePolicy.Policy.load (
             policy_path ?? Environment.get_variable ("OCULUS_APP_BRIDGE_POLICY") ?? Utils.AppBridgePolicy.DEFAULT_POLICY_PATH
         );
@@ -224,161 +207,10 @@ public class SettingsDaemon.Backends.AppBridge : GLib.Object {
         }
     }
 
-    private async string games_folder_caller (string sender) throws DBusError {
-        // Its own list: Nexus Launcher may ask for a folder without being allowed to start other apps
-        var app_id = yield caller_identity (sender);
-        if (!policy.games_folder_allowed (app_id)) {
-            throw new DBusError.ACCESS_DENIED ("%s cannot ask for games folders", app_id);
-        }
 
-        return app_id;
-    }
+    
 
-    /**
-     * Asks the user for a folder on a drive and lets the caller write to it, from its next start. The caller names no
-     * path: the user picks it in a dialog shown here, which is what allows it. Adds `filesystems=<folder>` to the
-     * caller's own Flatpak overrides, so Settings > Applications and `flatpak override --user --nofilesystem=` can take it back.
-     *
-     * @return the folder, or "" when the user cancelled
-     */
-    public async string add_games_folder (BusName sender) throws DBusError, IOError {
-        var app_id = yield games_folder_caller (sender);
 
-        if (asking.contains (app_id)) {
-            throw new DBusError.LIMITS_EXCEEDED ("A folder is already being chosen");
-        }
+    
 
-        asking[app_id] = true;
-        try {
-            var title = "Choose a folder for games from %s".printf (Utils.AppBridgePolicy.app_name (app_id));
-            string? chosen = yield Utils.FolderChooser.choose (connection, title);
-            if (chosen == null) {
-                return "";
-            }
-
-            string resolved;
-            var problem = Utils.AppBridgePolicy.check_games_folder (chosen, games_folder_roots, out resolved);
-            if (problem != null) {
-                throw new DBusError.INVALID_ARGS (problem);
-            }
-
-            Utils.AppBridgePolicy.grant_folder (
-                Utils.AppBridgePolicy.overrides_path (app_id, overrides_data_dir), resolved
-            );
-            return resolved;
-        } catch (DBusError e) {
-            throw e;
-        } catch (Error e) {
-            throw new DBusError.FAILED ("Could not allow the folder: %s", e.message);
-        } finally {
-            asking.remove (app_id);
-        }
-    }
-
-    /**
-     * Starts the caller's own app again, with plain arguments of its own (a game or install URL, never an option),
-     * once the caller's connection has gone. The caller quits right after this returns. Only the caller itself.
-     */
-    public async void restart_app (string[] args, BusName sender) throws DBusError, IOError {
-        var app_id = yield games_folder_caller (sender);
-
-        var problem = Utils.AppBridgePolicy.check_restart_args (args);
-        if (problem != null) {
-            throw new DBusError.INVALID_ARGS (problem);
-        }
-
-        if (restarting.contains (app_id)) {
-            throw new DBusError.LIMITS_EXCEEDED ("%s is already restarting", app_id);
-        }
-
-        restarting[app_id] = true;
-        // The caller's array is freed when this method returns, and the restart happens later
-        string[] words = {};
-        foreach (unowned var arg in args) {
-            words += arg.dup ();
-        }
-
-        restart_when_gone.begin (app_id, (string) sender, (owned) words);
-    }
-
-    private async void restart_when_gone (string app_id, string sender, owned string[] args) {
-        bool gone = false;
-        bool left = false;
-        bool timed_out = false;
-        bool waiting = false;
-        // Whichever comes first, the caller leaving or the time running out, ends the wait once. It is only woken
-        // while this function is actually waiting, never during another yield.
-        SourceFunc stop_waiting = () => {
-            if (!gone) {
-                gone = true;
-                if (waiting) {
-                    Idle.add (() => {
-                        restart_when_gone.callback ();
-                        return Source.REMOVE;
-                    });
-                }
-            }
-
-            return Source.REMOVE;
-        };
-
-        var subscription = connection.signal_subscribe (
-            "org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged", "/org/freedesktop/DBus", sender,
-            DBusSignalFlags.NONE,
-            (conn, sender_name, object_path, interface_name, signal_name, parameters) => {
-                string name, old_owner, new_owner;
-                parameters.get ("(sss)", out name, out old_owner, out new_owner);
-                if (new_owner == "") {
-                    left = true;
-                    stop_waiting ();
-                }
-            }
-        );
-        var timeout = Timeout.add_seconds (RESTART_WAIT_SECONDS, () => {
-            timed_out = true;
-            return stop_waiting ();
-        });
-
-        // The caller may have gone already
-        try {
-            yield connection.call (
-                "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "GetNameOwner",
-                new Variant ("(s)", sender), null, DBusCallFlags.NONE, -1
-            );
-        } catch (Error e) {
-            left = true;
-            gone = true;
-        }
-
-        if (!gone) {
-            waiting = true;
-            yield;
-        }
-
-        if (!timed_out) {
-            Source.remove (timeout);
-        }
-        connection.signal_unsubscribe (subscription);
-
-        if (!left) {
-            // The caller did not quit: starting it again would only wake it
-            warning ("%s did not quit after asking to restart; not starting it again", app_id);
-            restarting.remove (app_id);
-            return;
-        }
-
-        // Let the old sandbox finish going away, so the new one starts the app and does not just wake the old one
-        Timeout.add (500, restart_when_gone.callback);
-        yield;
-
-        try {
-            var launcher = new SubprocessLauncher (SubprocessFlags.STDIN_INHERIT);
-            Utils.GpuLaunch.apply (launcher, app_id);
-            launcher.spawnv (Utils.AppBridgePolicy.build_command (app_id, "", "", "", args));
-        } catch (Error e) {
-            warning ("Could not restart %s: %s", app_id, e.message);
-        }
-
-        restarting.remove (app_id);
-    }
 }

@@ -12,10 +12,6 @@ namespace SettingsDaemon.Utils.AppBridgePolicy {
     public const int MAX_ARGS = 256;
     public const int MAX_ARG_BYTES = 65536;
     public const int MAX_RUNNING_PER_APP = 16;
-    public const int MAX_RESTART_ARGS = 8;
-    public const int MAX_RESTART_ARG_BYTES = 1024;
-    /** Where a games folder may be: the drives Disks settings mounts, and removable media. Never the folders' own roots. */
-    public const string[] GAMES_FOLDER_ROOTS = { "/var/mnt", "/run/media", "/media" };
 
     public struct AppEntry {
         public string id;
@@ -29,7 +25,6 @@ namespace SettingsDaemon.Utils.AppBridgePolicy {
     public class Policy : GLib.Object {
         private string[] callers = {};
         private string[] launchers = {};
-        private string[] games_folder_apps = {};
 
         public static Policy load (string path) {
             var policy = new Policy ();
@@ -38,7 +33,6 @@ namespace SettingsDaemon.Utils.AppBridgePolicy {
                 key_file.load_from_file (path, KeyFileFlags.NONE);
                 policy.callers = list (key_file, "Callers");
                 policy.launchers = list (key_file, "Launchers");
-                policy.games_folder_apps = list (key_file, "GamesFolders");
             } catch (Error e) {
                 // No policy means nobody is allowed
                 message ("No app bridge policy at %s: %s", path, e.message);
@@ -61,11 +55,6 @@ namespace SettingsDaemon.Utils.AppBridgePolicy {
 
         public bool is_launcher (string app_id) {
             return app_id in launchers;
-        }
-
-        /** May this caller ask the user for a games folder, and restart itself afterwards? */
-        public bool games_folder_allowed (string? app_id) {
-            return app_id != null && app_id in games_folder_apps;
         }
     }
 
@@ -271,112 +260,14 @@ namespace SettingsDaemon.Utils.AppBridgePolicy {
         return entries;
     }
 
-    /**
-     * Whether a folder the user picked may be made writable for a launcher: a folder strictly inside one of the roots
-     * (`/var/mnt/Data/Games`, not `/var/mnt/Data`'s parent, not the root itself), after symlinks are resolved. The
-     * characters that Flatpak's `--filesystem` syntax or a keyfile would read as something else are refused.
-     *
-     * @param resolved the path to grant (symlinks resolved), set when this returns null
-     * @return null when the folder is fine, otherwise why not
-     */
-    public string? check_games_folder (string path, string[] roots, out string resolved) {
-        resolved = "";
-        if (path == "" || !path.validate () || !Path.is_absolute (path)) {
-            return "Not an absolute path";
-        }
+    
 
-        var real = Posix.realpath (path);
-        if (real == null || !FileUtils.test (real, FileTest.IS_DIR)) {
-            return "Not a folder";
-        }
 
-        for (int i = 0; i < real.length; i++) {
-            char c = real[i];
-            if (c < 0x20 || c == 0x7f || c == ';' || c == ':' || c == '\\') {
-                return "The folder's name has characters that cannot be shared";
-            }
-        }
+    
 
-        foreach (unowned var root in roots) {
-            var real_root = Posix.realpath (root);
-            if (real_root == null) {
-                continue;
-            }
 
-            var prefix = real_root.has_suffix ("/") ? real_root : real_root + "/";
-            if (real.has_prefix (prefix) && real.length > prefix.length) {
-                resolved = real.length > 1 && real.has_suffix ("/") ? real.substring (0, real.length - 1) : real;
-                return null;
-            }
-        }
+    
 
-        return "Games can only be allowed on a drive (under /var/mnt, /run/media or /media)";
-    }
-
-    public string overrides_path (string app_id, string? data_dir = null) {
-        return Path.build_filename (data_dir ?? Environment.get_user_data_dir (), "flatpak", "overrides", app_id);
-    }
-
-    /**
-     * Adds `filesystems=<path>;` to the app's Flatpak override file (what `flatpak override --user --filesystem=` writes),
-     * keeping every other entry, and does nothing when the path is already there. A user's own `!<path>` (denied) or
-     * `<path>:ro` entry for the same folder is replaced.
-     *
-     * @return true when the file was changed
-     */
-    public bool grant_folder (string overrides_file, string path) throws Error {
-        var key_file = new KeyFile ();
-        try {
-            key_file.load_from_file (overrides_file, KeyFileFlags.KEEP_COMMENTS);
-        } catch (FileError.NOENT e) {
-            // The first override of this app
-        }
-
-        string[] entries = {};
-        if (key_file.has_group ("Context") && key_file.has_key ("Context", "filesystems")) {
-            foreach (unowned var entry in key_file.get_value ("Context", "filesystems").split (";")) {
-                if (entry != "") {
-                    entries += entry;
-                }
-            }
-        }
-
-        string[] kept = {};
-        foreach (unowned var entry in entries) {
-            if (entry == path || entry == path + ":rw" || entry == path + ":create") {
-                return false;
-            }
-
-            if (entry == "!" + path || entry == path + ":ro") {
-                continue;
-            }
-
-            kept += entry;
-        }
-
-        kept += path;
-        key_file.set_value ("Context", "filesystems", string.joinv (";", kept) + ";");
-        DirUtils.create_with_parents (Path.get_dirname (overrides_file), 0755);
-        key_file.save_to_file (overrides_file);
-        return true;
-    }
-
-    /** What an app may ask for when it restarts itself: a few plain arguments (a game or install URL), no option. */
-    public string? check_restart_args (string[] args) {
-        if (args.length > MAX_RESTART_ARGS) {
-            return "Too many arguments";
-        }
-
-        int total = 0;
-        foreach (unowned var arg in args) {
-            total += arg.length + 1;
-            if (arg == "" || arg[0] == '-' || !arg.validate ()) {
-                return "Arguments must be text that does not start with a dash";
-            }
-        }
-
-        return total > MAX_RESTART_ARG_BYTES ? "Arguments are too long" : null;
-    }
 
     /**
      * The Steam account that was used last: SteamID64 and the name it shows. Nothing else is read from

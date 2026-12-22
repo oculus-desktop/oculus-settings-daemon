@@ -26,8 +26,7 @@ private AppBridgePolicy.Policy make_policy (string root) {
     var path = Path.build_filename (root, "policy.conf");
     put_file (
         path,
-        "[Callers]\nApps=net.lutris.Lutris;\n[Launchers]\nApps=com.valvesoftware.Steam;\n" +
-        "[GamesFolders]\nApps=net.lutris.Lutris;org.xodusgaming.nexus;io.github.gloriouseggroll.openbnet;\n"
+        "[Callers]\nApps=net.lutris.Lutris;\n[Launchers]\nApps=com.valvesoftware.Steam;\n"
     );
     return AppBridgePolicy.Policy.load (path);
 }
@@ -55,139 +54,9 @@ private void test_policy () {
     // Without a policy file nobody is allowed
     var none = AppBridgePolicy.Policy.load (Path.build_filename (root, "missing.conf"));
     assert (!none.caller_allowed ("net.lutris.Lutris"));
-    assert (!none.games_folder_allowed ("net.lutris.Lutris"));
-
-    // Games folders are their own list: being a caller is not enough, and neither is being a launcher
-    assert (policy.games_folder_allowed ("net.lutris.Lutris"));
-    assert (policy.games_folder_allowed ("org.xodusgaming.nexus"));
-    assert (policy.games_folder_allowed ("io.github.gloriouseggroll.openbnet"));
-    assert (!policy.games_folder_allowed ("com.valvesoftware.Steam"));
-    assert (!policy.games_folder_allowed ("org.example.Other"));
-    assert (!policy.games_folder_allowed (null));
 }
 
-private string make_drive (string root, string name) {
-    var drive = Path.build_filename (root, "var-mnt", name);
-    DirUtils.create_with_parents (Path.build_filename (drive, "Games"), 0755);
-    return drive;
-}
 
-private void test_games_folder () {
-    var root = new_dir ();
-    var mnt = Path.build_filename (root, "var-mnt");
-    var drive = make_drive (root, "Data");
-    string[] roots = { mnt, Path.build_filename (root, "does-not-exist") };
-    string resolved;
-
-    // A folder on a drive is fine; the answer is the real path
-    assert (AppBridgePolicy.check_games_folder (Path.build_filename (drive, "Games"), roots, out resolved) == null);
-    assert (resolved == Path.build_filename (Posix.realpath (drive), "Games"));
-
-    // The root itself, a path above it, the system and the home folder are not
-    assert (AppBridgePolicy.check_games_folder (mnt, roots, out resolved) != null);
-    assert (AppBridgePolicy.check_games_folder (root, roots, out resolved) != null);
-    assert (AppBridgePolicy.check_games_folder ("/", roots, out resolved) != null);
-    assert (AppBridgePolicy.check_games_folder ("/usr", roots, out resolved) != null);
-    assert (AppBridgePolicy.check_games_folder (Environment.get_home_dir (), roots, out resolved) != null);
-
-    // Not absolute, empty, missing, a file
-    assert (AppBridgePolicy.check_games_folder ("", roots, out resolved) != null);
-    assert (AppBridgePolicy.check_games_folder ("Games", roots, out resolved) != null);
-    assert (AppBridgePolicy.check_games_folder (Path.build_filename (drive, "missing"), roots, out resolved) != null);
-    var file = Path.build_filename (drive, "file");
-    put_file (file, "x");
-    assert (AppBridgePolicy.check_games_folder (file, roots, out resolved) != null);
-
-    // A symlink out of the drive is judged by where it leads, and `..` cannot climb out either
-    var link = Path.build_filename (drive, "out");
-    FileUtils.symlink ("/usr", link);
-    assert (AppBridgePolicy.check_games_folder (link, roots, out resolved) != null);
-    assert (AppBridgePolicy.check_games_folder (Path.build_filename (drive, "Games", "..", "..", ".."), roots, out resolved) != null);
-
-    // Characters that Flatpak's syntax or a keyfile would read as something else
-    foreach (unowned var name in new string[] { "a;b", "a:ro", "a\nb", "a\\b" }) {
-        var odd = Path.build_filename (drive, name);
-        DirUtils.create_with_parents (odd, 0755);
-        assert (AppBridgePolicy.check_games_folder (odd, roots, out resolved) != null);
-    }
-
-    // The real roots are what the daemon uses
-    assert ("/var/mnt" in AppBridgePolicy.GAMES_FOLDER_ROOTS);
-    assert ("/run/media" in AppBridgePolicy.GAMES_FOLDER_ROOTS);
-    assert ("/media" in AppBridgePolicy.GAMES_FOLDER_ROOTS);
-    assert (!("/" in AppBridgePolicy.GAMES_FOLDER_ROOTS));
-}
-
-private string read_overrides (string path) {
-    string text;
-    try {
-        FileUtils.get_contents (path, out text);
-    } catch (FileError e) {
-        error (e.message);
-    }
-
-    return text;
-}
-
-private void test_grant_folder () {
-    var root = new_dir ();
-    var file = AppBridgePolicy.overrides_path ("net.lutris.Lutris", root);
-    assert (file == Path.build_filename (root, "flatpak", "overrides", "net.lutris.Lutris"));
-
-    try {
-        // The first override of an app makes the file and its folder
-        assert (AppBridgePolicy.grant_folder (file, "/var/mnt/Data/Games"));
-        assert (read_overrides (file).contains ("filesystems=/var/mnt/Data/Games;"));
-
-        // Granting twice changes nothing
-        assert (!AppBridgePolicy.grant_folder (file, "/var/mnt/Data/Games"));
-
-        // Others keep their place: another folder, other keys, other groups
-        put_file (file, "[Context]\nshared=network;\nfilesystems=~/Games:create;!/media;\n\n[Environment]\nFOO=bar\n");
-        assert (AppBridgePolicy.grant_folder (file, "/var/mnt/Data/Games"));
-        var text = read_overrides (file);
-        assert (text.contains ("shared=network;"));
-        assert (text.contains ("filesystems=~/Games:create;!/media;/var/mnt/Data/Games;"));
-        assert (text.contains ("FOO=bar"));
-
-        // The user's own read-only or denied entry for the same folder gives way to the grant
-        put_file (file, "[Context]\nfilesystems=/var/mnt/Data/Games:ro;!/var/mnt/Data/Games;/media;\n");
-        assert (AppBridgePolicy.grant_folder (file, "/var/mnt/Data/Games"));
-        assert (read_overrides (file).contains ("filesystems=/media;/var/mnt/Data/Games;"));
-
-        // Already writable by the user's own override
-        put_file (file, "[Context]\nfilesystems=/var/mnt/Data/Games:rw;\n");
-        assert (!AppBridgePolicy.grant_folder (file, "/var/mnt/Data/Games"));
-    } catch (Error e) {
-        error (e.message);
-    }
-}
-
-private void test_restart_args () {
-    assert (AppBridgePolicy.check_restart_args ({}) == null);
-    assert (AppBridgePolicy.check_restart_args ({ "lutris:install/battlenet" }) == null);
-
-    // Nothing that Flatpak or the app could read as an option
-    assert (AppBridgePolicy.check_restart_args ({ "--filesystem=host" }) != null);
-    assert (AppBridgePolicy.check_restart_args ({ "-v" }) != null);
-    assert (AppBridgePolicy.check_restart_args ({ "ok", "--command=sh" }) != null);
-    assert (AppBridgePolicy.check_restart_args ({ "" }) != null);
-
-    string[] many = {};
-    for (int i = 0; i <= AppBridgePolicy.MAX_RESTART_ARGS; i++) {
-        many += "a";
-    }
-    assert (AppBridgePolicy.check_restart_args (many) != null);
-    assert (AppBridgePolicy.check_restart_args ({ string.nfill (AppBridgePolicy.MAX_RESTART_ARG_BYTES, 'a') }) != null);
-
-    // It is the caller's own app that starts again, and its words stay behind the app ID
-    var command = AppBridgePolicy.build_command ("net.lutris.Lutris", "", "", "", { "lutris:install/battlenet" });
-    string[] expected = { "flatpak", "run", "net.lutris.Lutris", "lutris:install/battlenet" };
-    assert (command.length == expected.length);
-    for (int i = 0; i < expected.length; i++) {
-        assert (command[i] == expected[i]);
-    }
-}
 
 private void test_selection_and_args () {
     assert (AppBridgePolicy.check_selection ("", "", "") == null);
@@ -287,8 +156,5 @@ public int main (string[] args) {
     Test.add_func ("/app-bridge/launchable", test_launchable);
     Test.add_func ("/app-bridge/steam-account", test_steam_account);
     Test.add_func ("/app-bridge/caller-info", test_caller_info);
-    Test.add_func ("/app-bridge/games-folder", test_games_folder);
-    Test.add_func ("/app-bridge/grant-folder", test_grant_folder);
-    Test.add_func ("/app-bridge/restart-args", test_restart_args);
     return Test.run ();
 }

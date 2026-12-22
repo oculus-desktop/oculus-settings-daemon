@@ -22,6 +22,14 @@ app_bridge_test = executable(
 
 test('app-bridge', app_bridge_test)
 
+game_drive_migration_test = executable(
+    'game-drive-migration-test',
+    files('GameDriveMigrationTest.vala'),
+    dependencies: [migration_dep, glib_dep, gio_dep],
+)
+
+test('game-drive-migration', game_drive_migration_test)
+
 tunnel_bridge_test = executable(
     'tunnel-bridge-test',
     files('TunnelBridgeTest.vala'),
