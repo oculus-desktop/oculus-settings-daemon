@@ -24,6 +24,8 @@ public class SettingsDaemon.Backends.AppBridge : GLib.Object {
     private uint registration_id = 0;
     private uint name_id = 0;
     private uint next_handle = 1;
+    /** Set by the application: the dialog that offers game protection */
+    public GameProtection? game_protection_offer = null;
     private GLib.HashTable<string, int> running = new GLib.HashTable<string, int> (str_hash, str_equal);
 
     public AppBridge (DBusConnection connection, string? policy_path = null) {
@@ -213,4 +215,48 @@ public class SettingsDaemon.Backends.AppBridge : GLib.Object {
 
     
 
+    /**
+     * Asks the user, on the host, whether to turn on the kernel settings that Easy Anti-Cheat games need. Only the game
+     * launchers listed in game-launchers.conf may ask, and they can't say what to do: the answer is the user's.
+     *
+     * @return on, started, later or never
+     */
+    public async string game_protection (BusName sender) throws DBusError, IOError {
+        var app_id = yield caller_identity (sender);
+        if (!(app_id in Utils.GameDriveMigration.launcher_ids ()) || game_protection_offer == null) {
+            throw new DBusError.ACCESS_DENIED ("%s may not ask about game protection", app_id);
+        }
+
+        return yield game_protection_offer.offer ();
+    }
+
+    /**
+     * Has the app services run the caller's own action marked OnLaunch= (once per person, such as being let in to a service the
+     * app installed for the whole computer). Only the game launchers in game-launchers.conf may ask, and only for their own
+     * app: the actions are the ones the administrator approved with the app.
+     *
+     * @return 0 when it succeeded, else its exit status
+     */
+    public async int run_launch_action (string action, BusName sender) throws DBusError, IOError {
+        var app_id = yield caller_identity (sender);
+        if (!(app_id in Utils.GameDriveMigration.launcher_ids ()) || !Regex.match_simple ("^[a-z][a-z0-9-]{0,31}$", action)) {
+            throw new DBusError.ACCESS_DENIED ("%s may not run %s", app_id, action);
+        }
+
+        var reply = yield connection_system ().call (
+            "com.oculusdesktop.AppServices", "/com/oculusdesktop/AppServices", "com.oculusdesktop.AppServices",
+            "RunLaunchAction", new Variant ("(ss)", app_id, action), new VariantType ("(is)"), DBusCallFlags.NONE, 60000
+        );
+        int status;
+        string output;
+        reply.get ("(is)", out status, out output);
+        if (status != 0) {
+            warning ("%s %s: %s", app_id, action, output.strip ());
+        }
+        return status;
+    }
+
+    private DBusConnection connection_system () throws IOError {
+        return Bus.get_sync (BusType.SYSTEM);
+    }
 }

@@ -31,6 +31,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
     private Backends.GpuChoiceFiles gpu_choice_files;
     private Backends.GameDriveMigration game_drive_migration;
     private Backends.AppBridge app_bridge;
+    private Backends.GameProtection game_protection;
     private Backends.TunnelBridge tunnel_bridge;
 
     private const string FDO_ACCOUNTS_NAME = "org.freedesktop.Accounts";
@@ -116,6 +117,8 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
         connection.register_object (object_path, new Backends.SystemUpdate ());
 
         app_bridge = new Backends.AppBridge (connection);
+        game_protection = new Backends.GameProtection ();
+        app_bridge.game_protection_offer = game_protection;
         app_bridge.register ();
 
         tunnel_bridge = new Backends.TunnelBridge (connection);

@@ -37,3 +37,11 @@ tunnel_bridge_test = executable(
 )
 
 test('tunnel-bridge', tunnel_bridge_test)
+
+game_protection_test = executable(
+    'game-protection-test',
+    files('GameProtectionTest.vala'),
+    dependencies: [game_protection_dep, glib_dep, gio_dep],
+)
+
+test('game-protection', game_protection_test)

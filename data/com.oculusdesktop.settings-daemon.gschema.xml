@@ -212,6 +212,11 @@
       <summary>List Steam games in the Applications menu</summary>
       <description>Keep a launcher for each installed Steam game.</description>
     </key>
+    <key type="b" name="game-protection-never">
+      <default>false</default>
+      <summary>Don't offer game protection when a launcher starts</summary>
+      <description>Set when the user chose "Don't ask again" in the offer that a game launcher such as the Epic Games Launcher triggers. Game protection can still be turned on in System Settings > Security &amp; Privacy.</description>
+    </key>
     <key type="x" name="game-drives-asked">
       <default>0</default>
       <summary>When the user was last asked about game drives</summary>

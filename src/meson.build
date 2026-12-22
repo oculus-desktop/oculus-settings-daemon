@@ -19,6 +19,7 @@ sources = files(
     'Backends/NvidiaSecureBoot.vala',
     'Backends/PowerProfilesSync.vala',
     'Backends/GameDriveMigration.vala',
+    'Backends/GameProtection.vala',
     'Backends/GameLauncherGpu.vala',
     'Backends/LutrisGames.vala',
     'Backends/PrefersColorSchemeSettings.vala',
@@ -35,6 +36,7 @@ sources = files(
     'Utils/BootcStatus.vala',
     'Utils/CallerInfo.vala',
     'Utils/GameDriveMigration.vala',
+    'Utils/GameProtection.vala',
     'Utils/GameLaunchers.vala',
     'Utils/GameQuiet.vala',
     'Utils/GpuLaunch.vala',
@@ -92,6 +94,9 @@ app_bridge_dep = declare_dependency(
 migration_dep = declare_dependency(
     sources: files('Utils/GameDriveMigration.vala'),
     dependencies: posix_dep
+)
+game_protection_dep = declare_dependency(
+    sources: files('Utils/GameProtection.vala')
 )
 tunnel_dep = declare_dependency(
     sources: files('Utils/TunnelPolicy.vala', 'Utils/CallerInfo.vala'),
