@@ -30,8 +30,9 @@ public class SettingsDaemon.Backends.VrSession : GLib.Object {
             return;
         }
 
-        server.g_properties_changed.connect (() => update ());
-        server.notify["g-name-owner"].connect (() => update ());
+        // Methods, not lambdas: those would keep this alive for as long as the proxy it owns
+        server.g_properties_changed.connect (update);
+        server.notify["g-name-owner"].connect (update);
         update ();
     }
 

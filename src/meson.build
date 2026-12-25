@@ -9,6 +9,7 @@ sources = files(
     'Backends/GameNotifications.vala',
     'Backends/GamepadActivity.vala',
     'Backends/VrSession.vala',
+    'Backends/SessionManager.vala',
     'Backends/GamepadNotifier.vala',
     'Backends/GpuChoiceFiles.vala',
     'Backends/Housekeeping.vala',
@@ -110,3 +111,5 @@ gaming_dep = declare_dependency(
     ),
     dependencies: [posix_dep, sqlite_dep]
 )
+
+vr_session_dep = declare_dependency(sources: files('Backends/VrSession.vala', 'Backends/SessionManager.vala'))

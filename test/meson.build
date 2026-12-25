@@ -45,3 +45,12 @@ game_protection_test = executable(
 )
 
 test('game-protection', game_protection_test)
+
+vr_session_test = executable(
+    'vr-session-test',
+    files('VrSessionTest.vala'),
+    dependencies: [vr_session_dep, glib_dep, gio_dep],
+)
+
+test('vr-session', vr_session_test, env: ['DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent'])
+
