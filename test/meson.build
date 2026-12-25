@@ -52,5 +52,5 @@ vr_session_test = executable(
     dependencies: [vr_session_dep, glib_dep, gio_dep],
 )
 
-test('vr-session', vr_session_test, env: ['DBUS_SYSTEM_BUS_ADDRESS=unix:path=/nonexistent'])
+test('vr-session', vr_session_test)
 

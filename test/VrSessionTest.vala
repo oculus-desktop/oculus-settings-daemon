@@ -215,6 +215,8 @@ int main (string[] args) {
     Test.init (ref args);
     bus = new TestDBus (TestDBusFlags.NONE);
     bus.up ();
+    // Nothing here may reach the system's own bus either
+    Environment.set_variable ("DBUS_SYSTEM_BUS_ADDRESS", bus.get_bus_address (), true);
 
     var test = new VrSessionTest ();
     var suite = new TestSuite ("vr-session");
