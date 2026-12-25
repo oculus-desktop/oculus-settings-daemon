@@ -10,7 +10,7 @@
  */
 public class SettingsDaemon.Backends.GamepadActivity : GLib.Object {
     private const uint32 INHIBIT_IDLE = 8;
-    private const uint SETTLE_SECONDS = 60;
+    internal static uint SETTLE_SECONDS = 60;
     // Sticks rest near the centre and drift; only count a decisive push so a worn stick cannot keep the screen on.
     private const double AXIS_THRESHOLD = 0.5;
 
@@ -51,6 +51,11 @@ public class SettingsDaemon.Backends.GamepadActivity : GLib.Object {
                 return;
         }
 
+        activity ();
+    }
+
+    /** A decisive input arrived. */
+    internal void activity () {
         if (release_id != 0) {
             GLib.Source.remove (release_id);
         }

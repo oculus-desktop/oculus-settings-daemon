@@ -183,7 +183,8 @@ public class SettingsDaemon.Backends.AccentColorManager : Object {
 
             var raw_pixels = pixbuf.get_pixels_with_length ();
             var factor = pixbuf.has_alpha ? 4 : 3;
-            var step_size = (int) (raw_pixels.length / factor * PERCENTAGE_SAMPLE_PIXELS);
+            // At least one: a step of nothing, for a picture under a hundred pixels, never ends
+            var step_size = int.max (1, (int) (raw_pixels.length / factor * PERCENTAGE_SAMPLE_PIXELS));
             var pixels = new Array<Gdk.RGBA> ();
 
             for (var i = 0; i < raw_pixels.length / factor; i += step_size) {

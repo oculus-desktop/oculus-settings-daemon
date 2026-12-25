@@ -64,6 +64,38 @@ subdir('src')
 subdir('settings-portal')
 subdir('test')
 
+# The whole daemon with test/daemon in place of its entry point, run against fake services on a private bus. Declared
+# here because two of its sources are called GameProtection.vala, which only build side by side from a directory above
+# both.
+daemon_test = executable(
+    'daemon-test',
+    sources,
+    files(
+        'test/daemon/fakes.vala',
+        'test/daemon/harness.vala',
+        'test/daemon/test_bridges.vala',
+        'test/daemon/test_gaming.vala',
+        'test/daemon/test_hardware.vala',
+        'test/daemon/test_portal.vala',
+        'test/daemon/test_settings.vala',
+        'test/daemon/test_ui.vala',
+        'test/daemon/test_updates.vala',
+    ),
+    dependencies: deps,
+    vala_args: args,
+    build_by_default: false,
+)
+
+# One test per group, each in a process of its own
+foreach group : ['settings', 'hardware', 'gaming', 'updates', 'bridges', 'portal', 'ui']
+    test(
+        'daemon-' + group,
+        daemon_test,
+        args: [group, meson.project_source_root(), portal_executable, daemon_executable],
+        timeout: 120,
+    )
+endforeach
+
 gnome.post_install(
     glib_compile_schemas: true
 )

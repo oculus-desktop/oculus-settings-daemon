@@ -5,6 +5,9 @@
 
 using SettingsDaemon.Utils;
 
+[CCode (cname = "g_assert_cmpint", cheader_filename = "glib.h")]
+extern void assert_cmpint64 (int64 n1, CompareOperator cmp, int64 n2);
+
 private void put_file (string path, string contents) {
     DirUtils.create_with_parents (Path.get_dirname (path), 0755);
     try {
@@ -32,23 +35,24 @@ private void test_vdf () {
     var values = SteamLibrary.parse_vdf (
         "// comment\n\"libraryfolders\" { \"0\" { \"Path\" \"/a b\" \"apps\" { \"10\" \"1\" } } \"1\" { \"path\" \"C:\\\\x \\\"q\\\"\" } }"
     );
-    assert (values["libraryfolders/0/path"] == "/a b");
-    assert (values["libraryfolders/0/apps/10"] == "1");
-    assert (values["libraryfolders/1/path"] == "C:\\x \"q\"");
-    assert (SteamLibrary.parse_vdf ("\"a\" { \"b").size () <= 1);
+    assert_cmpstr (values["libraryfolders/0/path"], CompareOperator.EQ, "/a b");
+    assert_cmpstr (values["libraryfolders/0/apps/10"], CompareOperator.EQ, "1");
+    assert_cmpstr (values["libraryfolders/1/path"], CompareOperator.EQ, "C:\\x \"q\"");
+    assert_cmpint64 ((int64) SteamLibrary.parse_vdf ("\"a\" { \"b").size (), CompareOperator.LE, 1);
 }
 
 private void test_manifest () {
     var game = SteamLibrary.parse_manifest (manifest ("620", "Portal 2", "4"));
-    assert (game.app_id == "620" && game.name == "Portal 2");
+    assert_cmpstr (game.app_id, CompareOperator.EQ, "620");
+    assert_cmpstr (game.name, CompareOperator.EQ, "Portal 2");
     // Still downloading, a tool, and ids that must not reach a command line
-    assert (SteamLibrary.parse_manifest (manifest ("620", "Portal 2", "1026")) == null);
-    assert (SteamLibrary.parse_manifest (manifest ("1628350", "Steam Linux Runtime 3.0 (sniper)", "4")) == null);
-    assert (SteamLibrary.parse_manifest (manifest ("2805730", "Proton 9.0 (Beta)", "4")) == null);
-    assert (SteamLibrary.parse_manifest (manifest ("228980", "Steamworks Common Redistributables", "4")) == null);
-    assert (SteamLibrary.parse_manifest (manifest ("620; rm -rf ~", "Bad", "4")) == null);
-    assert (SteamLibrary.parse_manifest (manifest ("-1", "Bad", "4")) == null);
-    assert (SteamLibrary.parse_manifest ("not a manifest") == null);
+    assert_null (SteamLibrary.parse_manifest (manifest ("620", "Portal 2", "1026")));
+    assert_null (SteamLibrary.parse_manifest (manifest ("1628350", "Steam Linux Runtime 3.0 (sniper)", "4")));
+    assert_null (SteamLibrary.parse_manifest (manifest ("2805730", "Proton 9.0 (Beta)", "4")));
+    assert_null (SteamLibrary.parse_manifest (manifest ("228980", "Steamworks Common Redistributables", "4")));
+    assert_null (SteamLibrary.parse_manifest (manifest ("620; rm -rf ~", "Bad", "4")));
+    assert_null (SteamLibrary.parse_manifest (manifest ("-1", "Bad", "4")));
+    assert_null (SteamLibrary.parse_manifest ("not a manifest"));
 }
 
 private void test_launchers () {
@@ -58,7 +62,7 @@ private void test_launchers () {
     var other = Path.build_filename (home, "otherdrive");
     var applications = Path.build_filename (home, "applications");
 
-    assert (SteamLibrary.find_root (home) == null);
+    assert_null (SteamLibrary.find_root (home));
 
     // Steam records the main library by its sandbox path, under $HOME
     put_file (Path.build_filename (root, "steamapps", "libraryfolders.vdf"),
@@ -72,35 +76,34 @@ private void test_launchers () {
     // Not ours: must survive
     put_file (Path.build_filename (applications, "other.desktop"), "[Desktop Entry]\n");
 
-    assert (SteamLibrary.find_root (home) == root);
-    assert (SteamLibrary.library_dirs (root, home).length == 2);
+    assert_true (SteamLibrary.find_root (home) == root);
+    assert_cmpint (SteamLibrary.library_dirs (root, home).length, CompareOperator.EQ, 2);
 
     var games = SteamLibrary.installed_games (root, home);
-    assert (games.size () == 2);
+    assert_cmpint64 ((int64) games.size (), CompareOperator.EQ, 2);
     SteamLibrary.sync_launchers (games, root, home, applications);
 
     var portal = Path.build_filename (applications, SteamLibrary.DESKTOP_PREFIX + "620.desktop");
     var entry = new KeyFile ();
     try {
         entry.load_from_file (portal, KeyFileFlags.NONE);
-        assert (entry.get_string ("Desktop Entry", "Name") == "Portal 2");
-        assert (entry.get_string ("Desktop Entry", "Exec") ==
-            "flatpak run com.valvesoftware.Steam steam://rungameid/620");
-        assert (entry.get_string ("Desktop Entry", "Icon") == icon);
+        assert_cmpstr (entry.get_string ("Desktop Entry", "Name"), CompareOperator.EQ, "Portal 2");
+        assert_cmpstr (entry.get_string ("Desktop Entry", "Exec"), CompareOperator.EQ, "flatpak run com.valvesoftware.Steam steam://rungameid/620");
+        assert_true (entry.get_string ("Desktop Entry", "Icon") == icon);
     } catch (Error e) {
         error (e.message);
     }
-    assert (SteamLibrary.icon_for (root, home, "70") == SteamLibrary.APP_ID);
+    assert_cmpstr (SteamLibrary.icon_for (root, home, "70"), CompareOperator.EQ, SteamLibrary.APP_ID);
 
     games.remove ("620");
     SteamLibrary.sync_launchers (games, root, home, applications);
-    assert (!FileUtils.test (portal, FileTest.EXISTS));
-    assert (FileUtils.test (Path.build_filename (applications, SteamLibrary.DESKTOP_PREFIX + "70.desktop"), FileTest.EXISTS));
+    assert_false (FileUtils.test (portal, FileTest.EXISTS));
+    assert_true (FileUtils.test (Path.build_filename (applications, SteamLibrary.DESKTOP_PREFIX + "70.desktop"), FileTest.EXISTS));
 
     games.remove_all ();
     SteamLibrary.sync_launchers (games, null, home, applications);
-    assert (!FileUtils.test (Path.build_filename (applications, SteamLibrary.DESKTOP_PREFIX + "70.desktop"), FileTest.EXISTS));
-    assert (FileUtils.test (Path.build_filename (applications, "other.desktop"), FileTest.EXISTS));
+    assert_false (FileUtils.test (Path.build_filename (applications, SteamLibrary.DESKTOP_PREFIX + "70.desktop"), FileTest.EXISTS));
+    assert_true (FileUtils.test (Path.build_filename (applications, "other.desktop"), FileTest.EXISTS));
 }
 
 private void test_quiet () {
@@ -108,10 +111,12 @@ private void test_quiet () {
 
     quiet.playing = true;
     quiet.update ();
-    assert (quiet.do_not_disturb && quiet.silenced_by_us);
+    assert_true (quiet.do_not_disturb);
+    assert_true (quiet.silenced_by_us);
     quiet.playing = false;
     quiet.update ();
-    assert (!quiet.do_not_disturb && !quiet.silenced_by_us);
+    assert_false (quiet.do_not_disturb);
+    assert_false (quiet.silenced_by_us);
 
     // Already on before the game: stays on after it
     quiet.user_changed (true);
@@ -119,7 +124,7 @@ private void test_quiet () {
     quiet.update ();
     quiet.playing = false;
     quiet.update ();
-    assert (quiet.do_not_disturb);
+    assert_true (quiet.do_not_disturb);
 
     // Turned off during the game: a second client must not turn it on again
     quiet.user_changed (false);
@@ -127,7 +132,7 @@ private void test_quiet () {
     quiet.update ();
     quiet.user_changed (false);
     quiet.update ();
-    assert (!quiet.do_not_disturb);
+    assert_false (quiet.do_not_disturb);
 
     // Switched off in Settings during a game
     quiet = new GameQuiet ();
@@ -135,44 +140,44 @@ private void test_quiet () {
     quiet.update ();
     quiet.enabled = false;
     quiet.update ();
-    assert (!quiet.do_not_disturb);
+    assert_false (quiet.do_not_disturb);
 
     // The daemon restarted after a game ended while it was down
     quiet = new GameQuiet ();
     quiet.do_not_disturb = true;
     quiet.silenced_by_us = true;
     quiet.update ();
-    assert (!quiet.do_not_disturb);
+    assert_false (quiet.do_not_disturb);
 }
 
 private void test_lutris_library () {
-    assert (LutrisLibrary.parse_exe ("game:\n  exe: drive_c/A B/Foo Launcher.exe\n  prefix: /x\n")
-            == "drive_c/A B/Foo Launcher.exe");
-    assert (LutrisLibrary.parse_exe ("game:\n  exe: 'C:\\G\\x.exe'\n") == "C:\\G\\x.exe");
-    assert (LutrisLibrary.parse_exe ("script:\n  game:\n    exe: no.exe\n") == null);
+    assert_cmpstr (LutrisLibrary.parse_exe ("game:\n  exe: drive_c/A B/Foo Launcher.exe\n  prefix: /x\n"), CompareOperator.EQ, "drive_c/A B/Foo Launcher.exe");
+    assert_cmpstr (LutrisLibrary.parse_exe ("game:\n  exe: 'C:\\G\\x.exe'\n"), CompareOperator.EQ, "C:\\G\\x.exe");
+    assert_null (LutrisLibrary.parse_exe ("script:\n  game:\n    exe: no.exe\n"));
 
-    assert (LutrisLibrary.wm_class_for ("drive_c/Battle.net/Battle.net Launcher.exe") == "battle.net.exe");
-    assert (LutrisLibrary.wm_class_for ("C:\\Games\\Witcher3.exe") == "witcher3.exe");
-    assert (LutrisLibrary.wm_class_for ("drive_c/x/Launcher.exe") == null);
-    assert (LutrisLibrary.wm_class_for ("/usr/bin/supertux") == null);
+    assert_cmpstr (LutrisLibrary.wm_class_for ("drive_c/Battle.net/Battle.net Launcher.exe"), CompareOperator.EQ, "battle.net.exe");
+    assert_cmpstr (LutrisLibrary.wm_class_for ("C:\\Games\\Witcher3.exe"), CompareOperator.EQ, "witcher3.exe");
+    assert_null (LutrisLibrary.wm_class_for ("drive_c/x/Launcher.exe"));
+    assert_null (LutrisLibrary.wm_class_for ("/usr/bin/supertux"));
 
     var home = new_home ();
     var data = LutrisLibrary.data_dir (home);
     var user_data = Path.build_filename (home, ".local", "share");
     var applications = Path.build_filename (user_data, "applications");
-    assert (LutrisLibrary.installed_games (home).length == 0);
+    assert_cmpint (LutrisLibrary.installed_games (home).length, CompareOperator.EQ, 0);
 
     put_file (Path.build_filename (data, "games", "bnet-1.yml"), "game:\n  exe: drive_c/Battle.net Launcher.exe\n");
     Sqlite.Database db;
-    assert (Sqlite.Database.open (Path.build_filename (data, "pga.db"), out db) == Sqlite.OK);
-    assert (db.exec ("CREATE TABLE games (id INTEGER PRIMARY KEY, name TEXT, slug TEXT, runner TEXT, "
+    assert_cmpint (Sqlite.Database.open (Path.build_filename (data, "pga.db"), out db), CompareOperator.EQ, Sqlite.OK);
+    assert_cmpint (db.exec ("CREATE TABLE games (id INTEGER PRIMARY KEY, name TEXT, slug TEXT, runner TEXT, "
                      + "configpath TEXT, installed INTEGER);"
                      + "INSERT INTO games VALUES (1, 'Battle.net', 'battlenet', 'wine', 'bnet-1', 1);"
                      + "INSERT INTO games VALUES (2, 'Removed', 'removed', 'wine', 'x', 0);"
-                     + "INSERT INTO games VALUES (3, 'From Steam', 's', 'steam', 'x', 1);") == Sqlite.OK);
+                     + "INSERT INTO games VALUES (3, 'From Steam', 's', 'steam', 'x', 1);"), CompareOperator.EQ, Sqlite.OK);
 
     var games = LutrisLibrary.installed_games (home);
-    assert (games.length == 1 && games[0].wm_class == "battle.net.exe");
+    assert_cmpint (games.length, CompareOperator.EQ, 1);
+    assert_cmpstr (games[0].wm_class, CompareOperator.EQ, "battle.net.exe");
 
     var own_file = Path.build_filename (applications, "net.lutris.Lutris.battlenet-1.desktop");
     put_file (own_file, "[Desktop Entry]\n");
@@ -184,26 +189,26 @@ private void test_lutris_library () {
     } catch (FileError e) {
         error (e.message);
     }
-    assert ("Exec=flatpak run net.lutris.Lutris lutris:rungameid/1\n" in contents);
-    assert ("StartupWMClass=battle.net.exe\n" in contents);
-    assert ("PrefersNonDefaultGPU=true\n" in contents);
-    assert ("Icon=net.lutris.Lutris\n" in contents);
+    assert_true ("Exec=flatpak run net.lutris.Lutris lutris:rungameid/1\n" in contents);
+    assert_true ("StartupWMClass=battle.net.exe\n" in contents);
+    assert_true ("PrefersNonDefaultGPU=true\n" in contents);
+    assert_true ("Icon=net.lutris.Lutris\n" in contents);
 
     LutrisLibrary.sync_launchers (new GLib.GenericArray<LutrisLibrary.Game> (), user_data);
-    assert (!FileUtils.test (entry, FileTest.EXISTS));
+    assert_false (FileUtils.test (entry, FileTest.EXISTS));
     // Launchers Lutris made itself stay
-    assert (FileUtils.test (own_file, FileTest.EXISTS));
+    assert_true (FileUtils.test (own_file, FileTest.EXISTS));
 }
 
 private void test_prefer_discrete_gpu () {
-    assert (SettingsDaemon.Utils.GameLaunchers.starts_game_app ("flatpak run net.lutris.Lutris lutris:rungameid/1"));
-    assert (SettingsDaemon.Utils.GameLaunchers.starts_game_app ("env LUTRIS_SKIP_INIT=1 flatpak run net.lutris.Lutris lutris:rungameid/1"));
-    assert (SettingsDaemon.Utils.GameLaunchers.starts_game_app ("/usr/bin/flatpak run --command=/app/bin/steam com.valvesoftware.Steam @@u %U @@"));
-    assert (SettingsDaemon.Utils.GameLaunchers.starts_game_app ("steam steam://rungameid/1091500"));
-    assert (SettingsDaemon.Utils.GameLaunchers.starts_game_app ("xdg-open steam://rungameid/1091500"));
-    assert (!SettingsDaemon.Utils.GameLaunchers.starts_game_app ("flatpak run org.mozilla.firefox %u"));
-    assert (!SettingsDaemon.Utils.GameLaunchers.starts_game_app ("gedit com.valvesoftware.Steam"));
-    assert (!SettingsDaemon.Utils.GameLaunchers.starts_game_app (""));
+    assert_true (SettingsDaemon.Utils.GameLaunchers.starts_game_app ("flatpak run net.lutris.Lutris lutris:rungameid/1"));
+    assert_true (SettingsDaemon.Utils.GameLaunchers.starts_game_app ("env LUTRIS_SKIP_INIT=1 flatpak run net.lutris.Lutris lutris:rungameid/1"));
+    assert_true (SettingsDaemon.Utils.GameLaunchers.starts_game_app ("/usr/bin/flatpak run --command=/app/bin/steam com.valvesoftware.Steam @@u %U @@"));
+    assert_true (SettingsDaemon.Utils.GameLaunchers.starts_game_app ("steam steam://rungameid/1091500"));
+    assert_true (SettingsDaemon.Utils.GameLaunchers.starts_game_app ("xdg-open steam://rungameid/1091500"));
+    assert_false (SettingsDaemon.Utils.GameLaunchers.starts_game_app ("flatpak run org.mozilla.firefox %u"));
+    assert_false (SettingsDaemon.Utils.GameLaunchers.starts_game_app ("gedit com.valvesoftware.Steam"));
+    assert_false (SettingsDaemon.Utils.GameLaunchers.starts_game_app (""));
 
     string dir;
     try {
@@ -223,15 +228,15 @@ private void test_prefer_discrete_gpu () {
 
         string contents;
         FileUtils.get_contents (shortcut, out contents);
-        assert ("PrefersNonDefaultGPU=true\n" in contents);
-        assert ("Name=Foo\n" in contents);
+        assert_true ("PrefersNonDefaultGPU=true\n" in contents);
+        assert_true ("Name=Foo\n" in contents);
         Posix.Stat info;
-        assert (Posix.stat (shortcut, out info) == 0);
-        assert ((info.st_mode & 0777) == 0750);
+        assert_cmpint (Posix.stat (shortcut, out info), CompareOperator.EQ, 0);
+        assert_cmpint64 ((int64) ((info.st_mode & 0777)), CompareOperator.EQ, 0750);
         FileUtils.get_contents (chosen, out contents);
-        assert (contents == chosen_text);
+        assert_true (contents == chosen_text);
         FileUtils.get_contents (other, out contents);
-        assert (contents == other_text);
+        assert_true (contents == other_text);
 
         foreach (unowned var path in new string[] { shortcut, chosen, other }) {
             FileUtils.remove (path);
@@ -244,20 +249,22 @@ private void test_prefer_discrete_gpu () {
 
 private void test_gpu_choice () {
     var choices = new Variant.parsed ("{'a': ('integrated', 'discrete'), 'b': ('default', 'default')}");
-    assert (SettingsDaemon.Utils.GpuLaunch.wants_discrete (null, "a", false));
-    assert (SettingsDaemon.Utils.GpuLaunch.wants_discrete (choices, "other", false));
-    assert (SettingsDaemon.Utils.GpuLaunch.wants_discrete (choices, "b", true));
-    assert (!SettingsDaemon.Utils.GpuLaunch.wants_discrete (choices, "a", false));
-    assert (SettingsDaemon.Utils.GpuLaunch.wants_discrete (choices, "a", true));
+    assert_true (SettingsDaemon.Utils.GpuLaunch.wants_discrete (null, "a", false));
+    assert_true (SettingsDaemon.Utils.GpuLaunch.wants_discrete (choices, "other", false));
+    assert_true (SettingsDaemon.Utils.GpuLaunch.wants_discrete (choices, "b", true));
+    assert_false (SettingsDaemon.Utils.GpuLaunch.wants_discrete (choices, "a", false));
+    assert_true (SettingsDaemon.Utils.GpuLaunch.wants_discrete (choices, "a", true));
 
     var gpus = new Variant.parsed (
         "[{'Default': <true>, 'Environment': <['A', '1', 'B', '1']>}, "
         + "{'Default': <false>, 'Environment': <['B', '2', 'C', '2']>}]"
     );
     var environment = SettingsDaemon.Utils.GpuLaunch.environment_for (gpus, true);
-    assert (environment.length == 4 && environment[0] == "B" && environment[1] == "2");
-    assert (SettingsDaemon.Utils.GpuLaunch.choice_file (gpus, true) == "A\nB=2\nC=2\n");
-    assert (SettingsDaemon.Utils.GpuLaunch.choice_file (gpus, false) == "A=1\nB=1\nC\n");
+    assert_cmpint (environment.length, CompareOperator.EQ, 4);
+    assert_cmpstr (environment[0], CompareOperator.EQ, "B");
+    assert_cmpstr (environment[1], CompareOperator.EQ, "2");
+    assert_cmpstr (SettingsDaemon.Utils.GpuLaunch.choice_file (gpus, true), CompareOperator.EQ, "A\nB=2\nC=2\n");
+    assert_cmpstr (SettingsDaemon.Utils.GpuLaunch.choice_file (gpus, false), CompareOperator.EQ, "A=1\nB=1\nC\n");
 }
 
 public static int main (string[] args) {

@@ -13,6 +13,9 @@ namespace SettingsDaemon.Utils.GpuLaunch {
     /** The file in the app's configuration folder those scripts read when nothing was chosen for them. */
     public const string CHOICE_FILE = "oculus-gpu.env";
 
+    // Set by tests to point elsewhere
+    internal static string? gpu_mode_path = null;
+
     /** Whether an app that prefers the discrete GPU gets it, given what the user chose for it. */
     public bool wants_discrete (Variant? app_gpu, string app_id, bool on_battery) {
         var entry = app_gpu != null ? app_gpu.lookup_value (app_id, new VariantType ("(ss)")) : null;
@@ -92,7 +95,7 @@ namespace SettingsDaemon.Utils.GpuLaunch {
     private bool gpu_choice_allowed () {
         try {
             string contents;
-            FileUtils.get_contents ("/run/oculus/gpu-mode.json", out contents);
+            FileUtils.get_contents (gpu_mode_path ?? "/run/oculus/gpu-mode.json", out contents);
             return !contents.contains ("\"gpu_choice\":false");
         } catch (FileError e) {
             return true;

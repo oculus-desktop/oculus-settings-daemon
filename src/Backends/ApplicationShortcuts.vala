@@ -107,6 +107,8 @@ public class SettingsDaemon.Backends.ApplicationShortcuts : Object {
 
     private void setup_grabs () requires (key_grabber != null) {
         Accelerator[] accelerators = {};
+        // The shortcut each accelerator belongs to: a shortcut can have several keybindings, or none
+        int[] owners = {};
 
         var parsed_value = (Parsed[]) application_settings.get_value ("application-shortcuts");
         for (var i = 0; i < parsed_value.length; i++) {
@@ -117,6 +119,7 @@ public class SettingsDaemon.Backends.ApplicationShortcuts : Object {
                     mode_flags = ActionMode.NONE,
                     grab_flags = Meta.KeyBindingFlags.NONE
                 };
+                owners += i;
             }
         }
 
@@ -129,7 +132,7 @@ public class SettingsDaemon.Backends.ApplicationShortcuts : Object {
         }
 
         for (int i = 0; i < action_ids.length; i++) {
-            var parsed_value_i = parsed_value[i];
+            var parsed_value_i = parsed_value[owners[i]];
             saved_action_ids[action_ids[i]] = { parsed_value_i.type, parsed_value_i.target, parsed_value_i.parameters };
         }
 

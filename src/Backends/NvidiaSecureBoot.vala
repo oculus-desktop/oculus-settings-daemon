@@ -10,7 +10,7 @@
  * upgrades from an image without NVIDIA support and a card added later.
  */
 public class SettingsDaemon.Backends.NvidiaSecureBoot : GLib.Object {
-    private const string STATUS_PATH = "/run/oculus/mok-status.json";
+    internal static string STATUS_PATH = "/run/oculus/mok-status.json";
     private const string NOTIFICATION_ID = "nvidia.secure-boot";
 
     private unowned GLib.Application application;

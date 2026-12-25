@@ -223,7 +223,7 @@ public class SettingsDaemon.Backends.AppBridge : GLib.Object {
      */
     public async string game_protection (BusName sender) throws DBusError, IOError {
         var app_id = yield caller_identity (sender);
-        if (!(app_id in Utils.GameDriveMigration.launcher_ids ()) || game_protection_offer == null) {
+        if (!(app_id in Utils.GameDriveMigration.launcher_ids (GameDriveMigration.LAUNCHERS_PATH)) || game_protection_offer == null) {
             throw new DBusError.ACCESS_DENIED ("%s may not ask about game protection", app_id);
         }
 
@@ -239,7 +239,7 @@ public class SettingsDaemon.Backends.AppBridge : GLib.Object {
      */
     public async int run_launch_action (string action, BusName sender) throws DBusError, IOError {
         var app_id = yield caller_identity (sender);
-        if (!(app_id in Utils.GameDriveMigration.launcher_ids ()) || !Regex.match_simple ("^[a-z][a-z0-9-]{0,31}$", action)) {
+        if (!(app_id in Utils.GameDriveMigration.launcher_ids (GameDriveMigration.LAUNCHERS_PATH)) || !Regex.match_simple ("^[a-z][a-z0-9-]{0,31}$", action)) {
             throw new DBusError.ACCESS_DENIED ("%s may not run %s", app_id, action);
         }
 

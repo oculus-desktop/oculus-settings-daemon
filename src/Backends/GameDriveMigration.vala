@@ -12,7 +12,13 @@
 public class SettingsDaemon.Backends.GameDriveMigration : GLib.Object {
     private const string HELPER = "/usr/libexec/oculus-disks-helper";
     private const int64 ASK_EVERY_SECONDS = 7 * 24 * 3600;
-    private const uint START_DELAY_SECONDS = 30;
+    internal static uint START_DELAY_SECONDS = 30;
+    // Variables so that tests can describe a machine of their own
+    internal static string MOUNTINFO_PATH = "/proc/self/mountinfo";
+    internal static string LAUNCHERS_PATH = Utils.GameDriveMigration.LAUNCHERS_PATH;
+    internal static string FLAGS_DIR = Utils.GameDriveMigration.FLAGS_DIR;
+    internal static string BY_UUID_DIR = "/dev/disk/by-uuid";
+    internal static string? folder_root = null;
 
     private unowned GLib.Application application;
     private GLib.Settings? settings = null;
@@ -42,12 +48,19 @@ public class SettingsDaemon.Backends.GameDriveMigration : GLib.Object {
     private GLib.GenericArray<Utils.GameDriveMigration.Drive> find () {
         string mountinfo = "";
         try {
-            FileUtils.get_contents ("/proc/self/mountinfo", out mountinfo);
+            FileUtils.get_contents (MOUNTINFO_PATH, out mountinfo);
         } catch (FileError e) {
             return new GLib.GenericArray<Utils.GameDriveMigration.Drive> ();
         }
 
-        return Utils.GameDriveMigration.find (overrides_dir (), Utils.GameDriveMigration.launcher_ids (), mountinfo);
+        string[]? roots = null;
+        if (folder_root != null) {
+            roots = { folder_root };
+        }
+
+        return Utils.GameDriveMigration.find (
+            overrides_dir (), Utils.GameDriveMigration.launcher_ids (LAUNCHERS_PATH), mountinfo, FLAGS_DIR, BY_UUID_DIR, roots
+        );
     }
 
     private void check () {

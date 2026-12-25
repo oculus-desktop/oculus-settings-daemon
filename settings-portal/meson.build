@@ -5,7 +5,7 @@ portal_sources = files(
     'Settings.vala',
 )
 
-executable(
+portal_executable = executable(
     'com.oculusdesktop.settings-daemon.xdg-desktop-portal',
     portal_sources,
     dependencies: [

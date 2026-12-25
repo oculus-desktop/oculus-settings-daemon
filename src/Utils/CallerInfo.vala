@@ -12,6 +12,9 @@
  * docs/adr/0016-sandbox-bridges.md.
  */
 namespace SettingsDaemon.Utils.CallerInfo {
+    // Set by tests to stand in for the sandbox
+    internal static string? proc_root_path = null;
+
     /**
      * @return the Flatpak app ID of the caller, or null when the caller is not a Flatpak app (or cannot be told).
      */
@@ -29,7 +32,7 @@ namespace SettingsDaemon.Utils.CallerInfo {
                 return null;
             }
 
-            return app_id_of_pid (pid.get_uint32 ());
+            return app_id_of_pid (pid.get_uint32 (), proc_root_path ?? "/proc");
         } catch (Error e) {
             warning ("Could not look up the caller %s: %s", sender, e.message);
             return null;

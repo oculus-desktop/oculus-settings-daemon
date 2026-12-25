@@ -6,35 +6,35 @@
 using SettingsDaemon.Utils;
 
 private void test_on_needs_nothing () {
-    assert (GameProtection.next_step ("on", false, true) == GameProtection.Step.NOTHING);
+    assert_cmpint (GameProtection.next_step ("on", false, true), CompareOperator.EQ, GameProtection.Step.NOTHING);
     // Even for someone who said never, and someone who can't change it
-    assert (GameProtection.next_step ("on", true, false) == GameProtection.Step.NOTHING);
+    assert_cmpint (GameProtection.next_step ("on", true, false), CompareOperator.EQ, GameProtection.Step.NOTHING);
 }
 
 private void test_pending_offers_only_the_restart () {
-    assert (GameProtection.next_step ("pending-on", false, true) == GameProtection.Step.RESTART);
-    assert (GameProtection.next_step ("pending-on", true, true) == GameProtection.Step.RESTART);
+    assert_cmpint (GameProtection.next_step ("pending-on", false, true), CompareOperator.EQ, GameProtection.Step.RESTART);
+    assert_cmpint (GameProtection.next_step ("pending-on", true, true), CompareOperator.EQ, GameProtection.Step.RESTART);
 }
 
 private void test_off_asks_an_administrator () {
-    assert (GameProtection.next_step ("off", false, true) == GameProtection.Step.ASK);
-    assert (GameProtection.next_step ("pending-off", false, true) == GameProtection.Step.ASK);
+    assert_cmpint (GameProtection.next_step ("off", false, true), CompareOperator.EQ, GameProtection.Step.ASK);
+    assert_cmpint (GameProtection.next_step ("pending-off", false, true), CompareOperator.EQ, GameProtection.Step.ASK);
 }
 
 private void test_never_is_respected () {
-    assert (GameProtection.next_step ("off", true, true) == GameProtection.Step.NEVER);
+    assert_cmpint (GameProtection.next_step ("off", true, true), CompareOperator.EQ, GameProtection.Step.NEVER);
 }
 
 private void test_a_standard_user_is_pointed_to_settings () {
-    assert (GameProtection.next_step ("off", false, false) == GameProtection.Step.SETTINGS);
+    assert_cmpint (GameProtection.next_step ("off", false, false), CompareOperator.EQ, GameProtection.Step.SETTINGS);
 }
 
 private void test_answers () {
-    assert (GameProtection.answer (GameProtection.Step.NOTHING, false) == "on");
-    assert (GameProtection.answer (GameProtection.Step.NEVER, false) == "never");
-    assert (GameProtection.answer (GameProtection.Step.ASK, true) == "started");
-    assert (GameProtection.answer (GameProtection.Step.ASK, false) == "later");
-    assert (GameProtection.answer (GameProtection.Step.SETTINGS, false) == "later");
+    assert_cmpstr (GameProtection.answer (GameProtection.Step.NOTHING, false), CompareOperator.EQ, "on");
+    assert_cmpstr (GameProtection.answer (GameProtection.Step.NEVER, false), CompareOperator.EQ, "never");
+    assert_cmpstr (GameProtection.answer (GameProtection.Step.ASK, true), CompareOperator.EQ, "started");
+    assert_cmpstr (GameProtection.answer (GameProtection.Step.ASK, false), CompareOperator.EQ, "later");
+    assert_cmpstr (GameProtection.answer (GameProtection.Step.SETTINGS, false), CompareOperator.EQ, "later");
 }
 
 public int main (string[] args) {

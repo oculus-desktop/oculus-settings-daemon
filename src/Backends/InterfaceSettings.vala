@@ -173,7 +173,7 @@ public class SettingsDaemon.Backends.InterfaceSettings : GLib.Object {
     }
 
     // The greeter reads each user's wallpaper from /var/lib/oculus-greeter/wallpaper/<user>
-    private const string OCULUS_GREETER_WALLPAPER_DIR = "/var/lib/oculus-greeter/wallpaper";
+    internal static string OCULUS_GREETER_WALLPAPER_DIR = "/var/lib/oculus-greeter/wallpaper";
 
     private void sync_background_to_greeter () {
         var source = File.new_for_uri (background_settings.get_string (PICTURE_URI));
@@ -221,10 +221,12 @@ public class SettingsDaemon.Backends.InterfaceSettings : GLib.Object {
             FileInfo file_info;
             while ((file_info = enumerator.next_file ()) != null) {
                 var file = directory.get_child (file_info.get_name ());
+                // Removing a folder includes the folder itself
                 if (file_info.get_file_type () == DIRECTORY) {
                     remove_directory (file);
+                } else {
+                    file.delete ();
                 }
-                file.delete ();
             }
             directory.delete ();
         } catch (Error e) {

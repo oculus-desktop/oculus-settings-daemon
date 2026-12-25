@@ -76,9 +76,9 @@ if with_packagekit
     deps += pk_dep
 endif
 
-executable(
+daemon_executable = executable(
     meson.project_name(),
-    sources,
+    sources + files('Main.vala'),
     dependencies: deps,
     vala_args: args,
     install: true,

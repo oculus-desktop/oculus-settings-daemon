@@ -7,6 +7,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
     public const string ACTION_PREFIX = "app.";
     public const string SHOW_UPDATES_ACTION = "show-updates";
 
+    private Fwupd.Client? fwupd_client = null;
     private AccountsService accounts_service;
     private Pantheon.AccountsService pantheon_service;
 
@@ -167,7 +168,11 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
     }
 
     private void check_firmware_updates () {
-        var client = new Fwupd.Client ();
+        // Kept for the life of the daemon: libfwupd aborts when a client is dropped while its notifications are queued
+        if (fwupd_client == null) {
+            fwupd_client = new Fwupd.Client ();
+        }
+        unowned var client = fwupd_client;
         var updates = 0;
 
         try {
@@ -231,9 +236,5 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
                 critical (e.message);
             }
         });
-    }
-
-    public static int main (string[] args) {
-        return new SettingsDaemon.Application ().run (args);
     }
 }

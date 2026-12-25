@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The keys the daemon uses of schemas that other components install and that CI does not have -->
+<schemalist>
+  <schema id="org.gnome.settings-daemon.peripherals.touchscreen" path="/org/gnome/settings-daemon/peripherals/touchscreen/">
+    <key name="orientation-lock" type="b"><default>false</default></key>
+  </schema>
+
+  <enum id="test.NightLight"><value nick="unused" value="0"/></enum>
+  <schema id="org.gnome.settings-daemon.plugins.color" path="/org/gnome/settings-daemon/plugins/color/">
+    <key name="night-light-enabled" type="b"><default>false</default></key>
+    <key name="night-light-schedule-automatic" type="b"><default>true</default></key>
+    <key name="night-light-schedule-from" type="d"><default>20.0</default></key>
+    <key name="night-light-schedule-to" type="d"><default>6.0</default></key>
+    <key name="night-light-temperature" type="u"><default>2700</default></key>
+  </schema>
+
+  <schema id="org.gnome.settings-daemon.plugins.media-keys" path="/org/gnome/settings-daemon/plugins/media-keys/">
+    <key name="custom-keybindings" type="as"><default>[]</default></key>
+  </schema>
+  <schema id="org.gnome.settings-daemon.plugins.media-keys.custom-keybinding">
+    <key name="binding" type="s"><default>''</default></key>
+    <key name="command" type="s"><default>''</default></key>
+  </schema>
+
+  <schema id="io.elementary.notifications" path="/io/elementary/notifications/">
+    <key name="do-not-disturb" type="b"><default>false</default></key>
+  </schema>
+
+  <schema id="io.elementary.desktop.wingpanel" path="/io/elementary/desktop/wingpanel/">
+    <key name="use-transparency" type="b"><default>true</default></key>
+  </schema>
+  <schema id="io.elementary.panel.power" path="/io/elementary/panel/power/">
+    <key name="show-percentage" type="b"><default>false</default></key>
+  </schema>
+</schemalist>

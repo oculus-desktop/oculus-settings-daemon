@@ -8,16 +8,17 @@
  */
 
 public class SettingsDaemon.Backends.Bootc : Object, SystemUpdateProvider {
-    private const string BOOTC = "/usr/bin/bootc";
-    private const string UPGRADE_HELPER = "/usr/libexec/oculus-bootc-upgrade";
+    // The paths are variables so that tests can put fake programs and snapshots in their place
+    internal static string BOOTC = "/usr/bin/bootc";
+    internal static string UPGRADE_HELPER = "/usr/libexec/oculus-bootc-upgrade";
     // Gzip + base64 "name evr" lines, written into the image by os-image/Containerfile.
     private const string PACKAGES_LABEL = "org.oculus.packages";
     // Root-published snapshots (os-image oculus-bootc-status-snapshot): bootc itself needs root.
-    private const string SNAPSHOT_DIR = "/run/oculus";
-    private const string SNAPSHOT_TOOL = "/usr/libexec/oculus-bootc-status-snapshot";
+    internal static string SNAPSHOT_DIR = "/run/oculus";
+    internal static string SNAPSHOT_TOOL = "/usr/libexec/oculus-bootc-status-snapshot";
 
     // Apps with services are always installed for everyone
-    private const string APPS_DIR = "/var/lib/flatpak/app";
+    internal static string APPS_DIR = "/var/lib/flatpak/app";
 
     private static Settings settings = new GLib.Settings ("io.elementary.settings-daemon.system-update");
 

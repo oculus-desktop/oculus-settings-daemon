@@ -4,8 +4,12 @@
  */
 
 namespace SettingsDaemon.Utils {
+    // Set by tests to point elsewhere
+    internal static string? proc_cmdline_path = null;
+    internal static string? ostree_booted_path = null;
+
     public static bool is_running_in_demo_mode () {
-        var proc_cmdline = File.new_for_path ("/proc/cmdline");
+        var proc_cmdline = File.new_for_path (proc_cmdline_path ?? "/proc/cmdline");
         try {
             var @is = proc_cmdline.read ();
             var dis = new DataInputStream (@is);
@@ -23,11 +27,11 @@ namespace SettingsDaemon.Utils {
 
     /** True on image-based bootc/ostree systems such as Oculus Desktop. */
     public static bool is_bootc () {
-        return FileUtils.test ("/run/ostree-booted", FileTest.EXISTS);
+        return FileUtils.test (ostree_booted_path ?? "/run/ostree-booted", FileTest.EXISTS);
     }
 
     public static bool is_sysupdate () {
-        var proc_cmdline = File.new_for_path ("/proc/cmdline");
+        var proc_cmdline = File.new_for_path (proc_cmdline_path ?? "/proc/cmdline");
         try {
             var @is = proc_cmdline.read ();
             var dis = new DataInputStream (@is);

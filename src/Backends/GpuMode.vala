@@ -8,7 +8,7 @@
  * but is not running yet. The state comes from /run/oculus/gpu-mode.json, written by /usr/libexec/oculus-gpu-mode.
  */
 public class SettingsDaemon.Backends.GpuMode : GLib.Object {
-    private const string STATUS_PATH = "/run/oculus/gpu-mode.json";
+    internal static string STATUS_PATH = "/run/oculus/gpu-mode.json";
     private const string NOTIFICATION_ID = "graphics.mode-restart";
 
     private unowned GLib.Application application;

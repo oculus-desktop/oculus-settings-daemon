@@ -60,7 +60,12 @@ public class SettingsDaemon.Backends.KeyboardSettings : GLib.Object {
         var sources = new Variant.array (new VariantType ("(ss)"), entries);
         keyboard_settings.set_value ("sources", sources);
         keyboard_settings.set_value ("current", accounts_service.active_keyboard_layout);
-        keyboard_settings.set_value ("xkb-options", accounts_service.xkb_options);
+        // The key is a list of strings, not of the structs AccountsService holds
+        string[] options = {};
+        foreach (var option in accounts_service.xkb_options) {
+            options += option.option;
+        }
+        keyboard_settings.set_strv ("xkb-options", options);
     }
 
     private void sync_gsettings_to_accountsservice () {

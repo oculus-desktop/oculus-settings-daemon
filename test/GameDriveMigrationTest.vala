@@ -76,12 +76,12 @@ private void test_granted_entries () {
              "filesystems=~/Games:create;%s;!%s/x;%s/y:ro;%s/z:rw;/var/mnt/a;b;%s/semi\\;colon;\n".printf (folder, m.root, m.root, m.root, m.root));
     var found = GameDriveMigration.granted_entries (Path.build_filename (m.overrides, "net.lutris.Lutris"), m.roots);
     // The home folder, a denial and a read-only entry are not folders to write games to
-    assert (found.length == 2);
-    assert (found[0] == folder);
-    assert (found[1] == m.root + "/z:rw");
+    assert_cmpint (found.length, CompareOperator.EQ, 2);
+    assert_true (found[0] == folder);
+    assert_true (found[1] == m.root + "/z:rw");
     // The real roots are the drives Disks mounts and removable media
-    assert (GameDriveMigration.granted_entries (Path.build_filename (m.overrides, "net.lutris.Lutris")).length == 1);
-    assert (GameDriveMigration.granted_entries (Path.build_filename (m.root, "missing")).length == 0);
+    assert_cmpint (GameDriveMigration.granted_entries (Path.build_filename (m.overrides, "net.lutris.Lutris")).length, CompareOperator.EQ, 1);
+    assert_cmpint (GameDriveMigration.granted_entries (Path.build_filename (m.root, "missing")).length, CompareOperator.EQ, 0);
 }
 
 private void test_system_folders_are_left_alone () {
@@ -89,7 +89,7 @@ private void test_system_folders_are_left_alone () {
     m.grant ("net.lutris.Lutris", "filesystems=%s/plain/Games;\n".printf (m.root));
     // The machine's root is no mount here: it resolves to the system mount, so it is ignored
     var drives = m.find ({ "net.lutris.Lutris" });
-    assert (drives.length == 0);
+    assert_cmpint (drives.length, CompareOperator.EQ, 0);
 }
 
 private void test_the_partition_is_found_not_the_folder () {
@@ -102,14 +102,14 @@ private void test_the_partition_is_found_not_the_folder () {
 
     var drives = m.find ({ "net.lutris.Lutris", "io.github.gloriouseggroll.openbnet", "org.xodusgaming.nexus" });
     // Two folders and two apps on one partition: one drive
-    assert (drives.length == 1);
-    assert (drives[0].uuid == "ABCD-1234");
-    assert (drives[0].mount_point == Path.build_filename (m.root, "data"));
-    assert (drives[0].device == Path.build_filename (m.root, "dev", "sdb1"));
-    assert (!drives[0].flagged);
-    assert (drives[0].entries["net.lutris.Lutris"].length == 2);
-    assert (drives[0].entries["io.github.gloriouseggroll.openbnet"].length == 1);
-    assert (!drives[0].entries.contains ("com.example.NotALauncher"));
+    assert_cmpint (drives.length, CompareOperator.EQ, 1);
+    assert_cmpstr (drives[0].uuid, CompareOperator.EQ, "ABCD-1234");
+    assert_true (drives[0].mount_point == Path.build_filename (m.root, "data"));
+    assert_true (drives[0].device == Path.build_filename (m.root, "dev", "sdb1"));
+    assert_false (drives[0].flagged);
+    assert_cmpint (drives[0].entries["net.lutris.Lutris"].length, CompareOperator.EQ, 2);
+    assert_cmpint (drives[0].entries["io.github.gloriouseggroll.openbnet"].length, CompareOperator.EQ, 1);
+    assert_false (drives[0].entries.contains ("com.example.NotALauncher"));
 }
 
 private void test_flagged_drives_are_cleaned_up () {
@@ -119,18 +119,19 @@ private void test_flagged_drives_are_cleaned_up () {
     put_file (Path.build_filename (m.flags, "ABCD-1234"), "ABCD-1234\n");
 
     var drives = m.find ({ "net.lutris.Lutris" });
-    assert (drives.length == 1 && drives[0].flagged);
+    assert_cmpint (drives.length, CompareOperator.EQ, 1);
+    assert_true (drives[0].flagged);
     GameDriveMigration.clean_up (m.overrides, drives[0]);
 
     var text = read_file (Path.build_filename (m.overrides, "net.lutris.Lutris"));
     // Only the drive's folder goes; every other entry, key and group stays
-    assert (!text.contains (games));
-    assert (text.contains ("filesystems=~/Games:create;!/media;"));
-    assert (text.contains ("shared=network;"));
-    assert (text.contains ("FOO=bar"));
+    assert_false (text.contains (games));
+    assert_true (text.contains ("filesystems=~/Games:create;!/media;"));
+    assert_true (text.contains ("shared=network;"));
+    assert_true (text.contains ("FOO=bar"));
 
     // Nothing left to clean up the second time
-    assert (m.find ({ "net.lutris.Lutris" }).length == 0);
+    assert_cmpint (m.find ({ "net.lutris.Lutris" }).length, CompareOperator.EQ, 0);
 }
 
 private void test_the_last_entry_removes_the_key () {
@@ -138,8 +139,8 @@ private void test_the_last_entry_removes_the_key () {
     var games = Path.build_filename (m.root, "data", "Games");
     m.grant ("net.lutris.Lutris", "filesystems=%s;\n".printf (games));
     try {
-        assert (GameDriveMigration.revoke_entries (Path.build_filename (m.overrides, "net.lutris.Lutris"), { games }));
-        assert (!GameDriveMigration.revoke_entries (Path.build_filename (m.overrides, "net.lutris.Lutris"), { games }));
+        assert_true (GameDriveMigration.revoke_entries (Path.build_filename (m.overrides, "net.lutris.Lutris"), { games }));
+        assert_false (GameDriveMigration.revoke_entries (Path.build_filename (m.overrides, "net.lutris.Lutris"), { games }));
     } catch (Error e) {
         error (e.message);
     }
@@ -150,16 +151,17 @@ private void test_mounts () {
         + "41 20 8:17 / /var/mnt/My\\040Games rw shared:1 - btrfs /dev/sdb1 rw\n"
         + "42 41 8:17 /sub /var/mnt/My\\040Games/sub rw - btrfs /dev/sdb1 rw\n";
     string point, source;
-    assert (GameDriveMigration.mount_of ("/var/mnt/My Games/Steam", info, out point, out source));
-    assert (point == "/var/mnt/My Games" && source == "/dev/sdb1");
-    assert (GameDriveMigration.mount_of ("/var/mnt/My Games/sub/x", info, out point, out source));
-    assert (point == "/var/mnt/My Games/sub");
-    assert (GameDriveMigration.mount_of ("/var/mnt/Other", info, out point, out source));
-    assert (point == "/");
-    assert (GameDriveMigration.is_system_mount ("/"));
-    assert (GameDriveMigration.is_system_mount ("/var/home/sam"));
-    assert (!GameDriveMigration.is_system_mount ("/var/mnt/Data"));
-    assert (!GameDriveMigration.is_system_mount ("/run/media/sam/USB"));
+    assert_true (GameDriveMigration.mount_of ("/var/mnt/My Games/Steam", info, out point, out source));
+    assert_cmpstr (point, CompareOperator.EQ, "/var/mnt/My Games");
+    assert_cmpstr (source, CompareOperator.EQ, "/dev/sdb1");
+    assert_true (GameDriveMigration.mount_of ("/var/mnt/My Games/sub/x", info, out point, out source));
+    assert_cmpstr (point, CompareOperator.EQ, "/var/mnt/My Games/sub");
+    assert_true (GameDriveMigration.mount_of ("/var/mnt/Other", info, out point, out source));
+    assert_cmpstr (point, CompareOperator.EQ, "/");
+    assert_true (GameDriveMigration.is_system_mount ("/"));
+    assert_true (GameDriveMigration.is_system_mount ("/var/home/sam"));
+    assert_false (GameDriveMigration.is_system_mount ("/var/mnt/Data"));
+    assert_false (GameDriveMigration.is_system_mount ("/run/media/sam/USB"));
 }
 
 private void test_launchers () {
@@ -167,8 +169,10 @@ private void test_launchers () {
     var path = Path.build_filename (root, "game-launchers.conf");
     put_file (path, "# comment\ncom.valvesoftware.Steam\n  net.lutris.Lutris \n\n");
     var ids = GameDriveMigration.launcher_ids (path);
-    assert (ids.length == 2 && ids[0] == "com.valvesoftware.Steam" && ids[1] == "net.lutris.Lutris");
-    assert (GameDriveMigration.launcher_ids (Path.build_filename (root, "missing")).length == 0);
+    assert_cmpint (ids.length, CompareOperator.EQ, 2);
+    assert_cmpstr (ids[0], CompareOperator.EQ, "com.valvesoftware.Steam");
+    assert_cmpstr (ids[1], CompareOperator.EQ, "net.lutris.Lutris");
+    assert_cmpint (GameDriveMigration.launcher_ids (Path.build_filename (root, "missing")).length, CompareOperator.EQ, 0);
 }
 
 public int main (string[] args) {

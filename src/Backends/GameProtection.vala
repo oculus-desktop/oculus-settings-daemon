@@ -11,6 +11,9 @@
 public class SettingsDaemon.Backends.GameProtection : GLib.Object {
     private const string HELPER = "/usr/libexec/oculus-game-protection";
 
+    // Set by tests, which can't join groups
+    internal static bool? assume_administrator = null;
+
     private GLib.Settings? settings = null;
     private bool asking = false;
 
@@ -41,6 +44,10 @@ public class SettingsDaemon.Backends.GameProtection : GLib.Object {
 
     /* Whether this account may be asked for an administrator password: a member of wheel */
     private static bool administrator () {
+        if (assume_administrator != null) {
+            return assume_administrator;
+        }
+
         unowned Posix.Group? group = Posix.getgrnam ("wheel");
         if (group == null) {
             return false;
