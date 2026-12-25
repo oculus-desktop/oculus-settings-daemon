@@ -24,6 +24,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
     private Backends.GpuMode gpu_mode;
     private Backends.GamepadNotifier gamepad_notifier;
     private Backends.GamepadActivity gamepad_activity;
+    private Backends.VrSession vr_session;
     private Backends.GameNotifications game_notifications;
     private Backends.SteamGames steam_games;
     private Backends.LutrisGames lutris_games;
@@ -74,6 +75,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
         gpu_mode = new Backends.GpuMode (this);
         gamepad_notifier = new Backends.GamepadNotifier (this);
         gamepad_activity = new Backends.GamepadActivity ();
+        vr_session = new Backends.VrSession ();
         game_notifications = new Backends.GameNotifications ();
         steam_games = new Backends.SteamGames ();
         lutris_games = new Backends.LutrisGames ();

@@ -8,6 +8,7 @@ sources = files(
     'Backends/ApplicationShortcuts.vala',
     'Backends/GameNotifications.vala',
     'Backends/GamepadActivity.vala',
+    'Backends/VrSession.vala',
     'Backends/GamepadNotifier.vala',
     'Backends/GpuChoiceFiles.vala',
     'Backends/Housekeeping.vala',
