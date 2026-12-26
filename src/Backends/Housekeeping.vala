@@ -33,7 +33,7 @@ public class SettingsDaemon.Backends.Housekeeping : Object {
         housekeeping_settings = new Settings ("io.elementary.settings-daemon.housekeeping");
         housekeeping_settings.changed.connect (() => {
             enable_systemd_tmpfiles.begin ();
-            write_systemd_tmpfiles_config.begin ();
+            write_systemd_tmpfiles_config ();
         });
 
         if (
@@ -45,7 +45,7 @@ public class SettingsDaemon.Backends.Housekeeping : Object {
             enable_systemd_tmpfiles.begin ();
         }
 
-        write_systemd_tmpfiles_config.begin ();
+        write_systemd_tmpfiles_config ();
     }
 
     // The systemd-tmpfiles-clean user timer that runs every day and cleans up files based on user config files
@@ -79,7 +79,9 @@ public class SettingsDaemon.Backends.Housekeeping : Object {
 
     // Write (or delete) a config file in ~/.config/user-tmpfiles.d to configure the systemd timer for cleaning up the user's
     // downloads folder based on the configured age in GSettings
-    private async void write_systemd_tmpfiles_config () {
+    // Synchronous on purpose: writes started one after another could end in another order, and leave rules that had
+    // been changed or turned off. The file is a few lines.
+    private void write_systemd_tmpfiles_config () {
         var config_path = Path.build_filename (
             Environment.get_user_config_dir (),
             "user-tmpfiles.d",
@@ -106,7 +108,7 @@ public class SettingsDaemon.Backends.Housekeeping : Object {
         // Delete the systemd-tmpfiles config if cleanup is disabled
         if (cleanup_config.is_disabled) {
             try {
-                yield config_file.delete_async ();
+                config_file.delete ();
             } catch (Error e) {
                 if (!(e is IOError.NOT_FOUND)) {
                     warning ("Unable to delete systemd-tmpfiles config: %s", e.message);
@@ -116,17 +118,8 @@ public class SettingsDaemon.Backends.Housekeeping : Object {
             return;
         }
 
-        FileIOStream config_stream;
         try {
-            config_stream = yield config_file.replace_readwrite_async (null, false, FileCreateFlags.NONE);
-        } catch (Error e) {
-            warning ("Unable to open systemd-tmpfiles config file for writing: %s", e.message);
-            return;
-        }
-
-        FileOutputStream os = config_stream.output_stream as FileOutputStream;
-        try {
-            yield os.write_all_async (cleanup_config.data (), Priority.DEFAULT, null, null);
+            config_file.replace_contents (cleanup_config.data (), null, false, FileCreateFlags.NONE, null);
         } catch (Error e) {
             warning ("Unable to write systemd-tmpfiles config: %s", e.message);
         }

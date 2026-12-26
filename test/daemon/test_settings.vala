@@ -361,6 +361,22 @@ namespace DaemonTests {
         assert_true (("\"%s\" - - - 7d".printf (path_in ("data/Trash/files"))) in text);
         assert_true (("\"%s\" - - - 7d".printf (path_in ("data/Trash/info"))) in text);
 
+        // Changes in quick succession leave the file as the last one says, whichever write would have ended last
+        for (var round = 0; round < 200; round++) {
+            settings.set_int ("old-files-age", 30);
+            settings.set_boolean ("cleanup-temp-folder", false);
+            settings.set_boolean ("cleanup-temp-folder", true);
+            settings.set_int ("old-files-age", 7);
+            run_for (5);
+            assert_true (slurp (config) == text);
+            settings.set_int ("old-files-age", 30);
+            settings.set_int ("old-files-age", 0);
+            run_for (5);
+            assert_false (FileUtils.test (config, FileTest.EXISTS));
+            settings.set_int ("old-files-age", 7);
+            wait_until (() => slurp (config) == text, "the rules to come back");
+        }
+
         // An age of nothing would delete everything: it turns the cleanup off
         settings.set_int ("old-files-age", 0);
         wait_until (() => !FileUtils.test (config, FileTest.EXISTS), "the rules to go");
