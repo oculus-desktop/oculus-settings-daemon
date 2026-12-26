@@ -102,7 +102,6 @@ namespace DaemonTests {
         wait_until (() => connected.closed, "the announcement to be withdrawn");
 
         backend = null;
-        bus.release ("org.freedesktop.UPower");
     }
 
     private void test_gamepad_activity () {
@@ -123,7 +122,6 @@ namespace DaemonTests {
         backend.activity ();
         wait_until (() => session.log.length == 3, "a new inhibitor");
         backend = null;
-        bus.release ("org.gnome.SessionManager");
     }
 
     private void test_gpu_mode () {
@@ -224,16 +222,14 @@ namespace DaemonTests {
         wait_until (() => !FileUtils.test (lutris, FileTest.EXISTS) && !FileUtils.test (steam, FileTest.EXISTS), "removal");
 
         backend = null;
-        bus.release ("net.hadess.SwitcherooControl");
-        bus.release ("org.freedesktop.UPower");
     }
 
-    public void add_hardware_tests () {
-        Test.add_func ("/hardware/power-profiles", test_power_profiles);
-        Test.add_func ("/hardware/gamepad-notifier", test_gamepad_notifier);
-        Test.add_func ("/hardware/gamepad-activity", test_gamepad_activity);
-        Test.add_func ("/hardware/gpu-mode", test_gpu_mode);
-        Test.add_func ("/hardware/secure-boot", test_secure_boot);
-        Test.add_func ("/hardware/gpu-choice-files", test_gpu_choice_files);
+    public void add_hardware_tests (TestSuite suite) {
+        add_case (suite, "power-profiles", test_power_profiles);
+        add_case (suite, "gamepad-notifier", test_gamepad_notifier);
+        add_case (suite, "gamepad-activity", test_gamepad_activity);
+        add_case (suite, "gpu-mode", test_gpu_mode);
+        add_case (suite, "secure-boot", test_secure_boot);
+        add_case (suite, "gpu-choice-files", test_gpu_choice_files);
     }
 }

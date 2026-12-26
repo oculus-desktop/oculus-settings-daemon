@@ -5,14 +5,6 @@
 
 using SettingsDaemon.Utils;
 
-private string new_dir () {
-    try {
-        return DirUtils.make_tmp ("app-bridge-test-XXXXXX");
-    } catch (FileError e) {
-        error (e.message);
-    }
-}
-
 private void put_file (string path, string contents) {
     DirUtils.create_with_parents (Path.get_dirname (path), 0755);
     try {
@@ -43,7 +35,7 @@ private void install_app (string system, string id, string? categories) {
 }
 
 private void test_policy () {
-    var root = new_dir ();
+    var root = test_dir;
     var policy = make_policy (root);
     assert_true (policy.caller_allowed ("net.lutris.Lutris"));
     assert_false (policy.caller_allowed ("org.example.Other"));
@@ -96,7 +88,7 @@ private void test_command () {
 }
 
 private void test_launchable () {
-    var root = new_dir ();
+    var root = test_dir;
     var system = Path.build_filename (root, "flatpak");
     Environment.set_variable ("FLATPAK_SYSTEM_DIR", system, true);
     Environment.set_variable ("XDG_DATA_HOME", Path.build_filename (root, "data"), true);
@@ -123,7 +115,7 @@ private void test_launchable () {
 }
 
 private void test_steam_account () {
-    var home = new_dir ();
+    var home = test_dir;
     string id, persona;
     assert_false (AppBridgePolicy.steam_account (home, out id, out persona));
 
@@ -140,7 +132,7 @@ private void test_steam_account () {
 }
 
 private void test_caller_info () {
-    var root = new_dir ();
+    var root = test_dir;
     var info = Path.build_filename (root, "info");
     put_file (info, "[Application]\nname=net.lutris.Lutris\n");
     assert_cmpstr (CallerInfo.app_id_from_info_file (info), CompareOperator.EQ, "net.lutris.Lutris");
@@ -151,11 +143,13 @@ private void test_caller_info () {
 
 public int main (string[] args) {
     Test.init (ref args);
-    Test.add_func ("/app-bridge/policy", test_policy);
+    var app_bridge = new TestSuite ("app-bridge");
+    TempDirFixture.add (app_bridge, "policy", test_policy);
+    TempDirFixture.add (app_bridge, "launchable", test_launchable);
+    TempDirFixture.add (app_bridge, "steam-account", test_steam_account);
+    TempDirFixture.add (app_bridge, "caller-info", test_caller_info);
+    TestSuite.get_root ().add_suite ((owned) app_bridge);
     Test.add_func ("/app-bridge/selection-and-args", test_selection_and_args);
     Test.add_func ("/app-bridge/command", test_command);
-    Test.add_func ("/app-bridge/launchable", test_launchable);
-    Test.add_func ("/app-bridge/steam-account", test_steam_account);
-    Test.add_func ("/app-bridge/caller-info", test_caller_info);
     return Test.run ();
 }

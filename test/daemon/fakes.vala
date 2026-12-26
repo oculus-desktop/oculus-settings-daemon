@@ -13,13 +13,16 @@ namespace DaemonTests {
     public class FakeBus : Object {
         public DBusConnection connection;
         private MainContext context = new MainContext ();
+        private MainLoop loop;
+        private Thread<bool> thread;
         private Mutex mutex = Mutex ();
         private Cond cond = Cond ();
 
         public FakeBus (string address) {
-            new Thread<bool> ("fake-services", () => {
+            loop = new MainLoop (context);
+            thread = new Thread<bool> ("fake-services", () => {
                 context.push_thread_default ();
-                new MainLoop (context).run ();
+                loop.run ();
                 return true;
             });
 
@@ -29,6 +32,15 @@ namespace DaemonTests {
                 );
                 connection.exit_on_close = false;
             });
+        }
+
+        /** Takes the services off the bus: their names and objects go with the connection. */
+        public void stop () {
+            run (() => {
+                connection.close_sync ();
+                loop.quit ();
+            });
+            thread.join ();
         }
 
         /** Does something in the services' thread and waits for it. */
@@ -190,24 +202,14 @@ namespace DaemonTests {
     public class FakeAccountsService : Object {
         public FakeUser user = new FakeUser ();
         public FakePantheonUser pantheon = new FakePantheonUser ();
-        private uint[] ids = {};
 
         public FakeAccountsService () {
             bus.run (() => {
-                ids += bus.connection.register_object ("/org/freedesktop/Accounts", new FakeAccountsManager ());
-                ids += bus.connection.register_object<SettingsDaemon.AccountsService> (USER_PATH, user);
-                ids += bus.connection.register_object<Pantheon.AccountsService> (USER_PATH, pantheon);
+                bus.connection.register_object ("/org/freedesktop/Accounts", new FakeAccountsManager ());
+                bus.connection.register_object<SettingsDaemon.AccountsService> (USER_PATH, user);
+                bus.connection.register_object<Pantheon.AccountsService> (USER_PATH, pantheon);
             });
             bus.own (ACCOUNTS_NAME);
-        }
-
-        public void stop () {
-            bus.release (ACCOUNTS_NAME);
-            bus.run (() => {
-                foreach (var id in ids) {
-                    bus.connection.unregister_object (id);
-                }
-            });
         }
 
         /** The proxy the daemon makes for one of the user's two interfaces. */
@@ -285,9 +287,14 @@ namespace DaemonTests {
         }
     }
 
-    // Each is exported once and lives as long as the process; asking again gives it back, as new
+    // Each is exported once a case; asking again gives it back, as new
     private FakeNotifications? notification_service = null;
     private FakeUPower? upower_service = null;
+
+    public void forget_fake_services () {
+        notification_service = null;
+        upower_service = null;
+    }
 
     public FakeNotifications fake_notifications () {
         if (notification_service == null) {

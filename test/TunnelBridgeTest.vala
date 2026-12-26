@@ -8,14 +8,6 @@ using SettingsDaemon.Utils;
 [CCode (cname = "g_assert_cmpint", cheader_filename = "glib.h")]
 extern void assert_cmpint64 (int64 n1, CompareOperator cmp, int64 n2);
 
-private string new_dir () {
-    try {
-        return DirUtils.make_tmp ("tunnel-bridge-test-XXXXXX");
-    } catch (FileError e) {
-        error (e.message);
-    }
-}
-
 private void put_file (string path, string contents) {
     DirUtils.create_with_parents (Path.get_dirname (path), 0755);
     try {
@@ -26,7 +18,7 @@ private void put_file (string path, string contents) {
 }
 
 private void test_policy () {
-    var root = new_dir ();
+    var root = test_dir;
     var path = Path.build_filename (root, "policy.conf");
     put_file (path, "[Callers]\nApps=io.github.ellie_commons.sequeler;\n");
     var policy = TunnelPolicy.Policy.load (path);
@@ -106,7 +98,7 @@ private void test_profiles () {
 }
 
 private void test_profile_files () {
-    var root = new_dir ();
+    var root = test_dir;
     put_file (Path.build_filename (root, "config"), "[profile one]\n");
     put_file (Path.build_filename (root, "credentials"), "[two]\n");
     Environment.set_variable ("AWS_CONFIG_FILE", Path.build_filename (root, "config"), true);
@@ -163,7 +155,7 @@ private void test_summarize () {
 }
 
 private void test_caller_info () {
-    var root = new_dir ();
+    var root = test_dir;
     var info = Path.build_filename (root, "info");
     put_file (info, "[Application]\nname=io.github.ellie_commons.sequeler\n");
     assert_cmpstr (CallerInfo.app_id_from_info_file (info), CompareOperator.EQ, "io.github.ellie_commons.sequeler");
@@ -174,13 +166,15 @@ private void test_caller_info () {
 
 public int main (string[] args) {
     Test.init (ref args);
-    Test.add_func ("/tunnel-bridge/policy", test_policy);
+    var tunnel_bridge = new TestSuite ("tunnel-bridge");
+    TempDirFixture.add (tunnel_bridge, "policy", test_policy);
+    TempDirFixture.add (tunnel_bridge, "profile-files", test_profile_files);
+    TempDirFixture.add (tunnel_bridge, "caller-info", test_caller_info);
+    TestSuite.get_root ().add_suite ((owned) tunnel_bridge);
     Test.add_func ("/tunnel-bridge/validation", test_validation);
     Test.add_func ("/tunnel-bridge/profiles", test_profiles);
-    Test.add_func ("/tunnel-bridge/profile-files", test_profile_files);
     Test.add_func ("/tunnel-bridge/command", test_command);
     Test.add_func ("/tunnel-bridge/free-port", test_free_port);
     Test.add_func ("/tunnel-bridge/summarize", test_summarize);
-    Test.add_func ("/tunnel-bridge/caller-info", test_caller_info);
     return Test.run ();
 }

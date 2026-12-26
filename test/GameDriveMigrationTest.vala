@@ -5,14 +5,6 @@
 
 using SettingsDaemon.Utils;
 
-private string new_dir () {
-    try {
-        return DirUtils.make_tmp ("game-drive-test-XXXXXX");
-    } catch (FileError e) {
-        error (e.message);
-    }
-}
-
 private void put_file (string path, string contents) {
     DirUtils.create_with_parents (Path.get_dirname (path), 0755);
     try {
@@ -35,7 +27,7 @@ private string read_file (string path) {
 
 // A computer: the system volume, and a second drive mounted at <root>/data (UUID ABCD-1234, device <root>/dev/sdb1)
 private class Machine {
-    public string root = new_dir ();
+    public string root = test_dir;
     public string overrides;
     public string flags;
     public string by_uuid;
@@ -165,7 +157,7 @@ private void test_mounts () {
 }
 
 private void test_launchers () {
-    var root = new_dir ();
+    var root = test_dir;
     var path = Path.build_filename (root, "game-launchers.conf");
     put_file (path, "# comment\ncom.valvesoftware.Steam\n  net.lutris.Lutris \n\n");
     var ids = GameDriveMigration.launcher_ids (path);
@@ -177,12 +169,14 @@ private void test_launchers () {
 
 public int main (string[] args) {
     Test.init (ref args);
-    Test.add_func ("/game-drive-migration/granted-entries", test_granted_entries);
-    Test.add_func ("/game-drive-migration/system-folders", test_system_folders_are_left_alone);
-    Test.add_func ("/game-drive-migration/partition-not-folder", test_the_partition_is_found_not_the_folder);
-    Test.add_func ("/game-drive-migration/flagged-cleanup", test_flagged_drives_are_cleaned_up);
-    Test.add_func ("/game-drive-migration/last-entry", test_the_last_entry_removes_the_key);
+    var game_drive_migration = new TestSuite ("game-drive-migration");
+    TempDirFixture.add (game_drive_migration, "granted-entries", test_granted_entries);
+    TempDirFixture.add (game_drive_migration, "system-folders", test_system_folders_are_left_alone);
+    TempDirFixture.add (game_drive_migration, "partition-not-folder", test_the_partition_is_found_not_the_folder);
+    TempDirFixture.add (game_drive_migration, "flagged-cleanup", test_flagged_drives_are_cleaned_up);
+    TempDirFixture.add (game_drive_migration, "last-entry", test_the_last_entry_removes_the_key);
+    TempDirFixture.add (game_drive_migration, "launchers", test_launchers);
+    TestSuite.get_root ().add_suite ((owned) game_drive_migration);
     Test.add_func ("/game-drive-migration/mounts", test_mounts);
-    Test.add_func ("/game-drive-migration/launchers", test_launchers);
     return Test.run ();
 }

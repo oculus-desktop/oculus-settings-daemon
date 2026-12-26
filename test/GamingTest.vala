@@ -23,14 +23,6 @@ private string manifest (string app_id, string name, string flags) {
     );
 }
 
-private string new_home () {
-    try {
-        return DirUtils.make_tmp ("gaming-test-XXXXXX");
-    } catch (FileError e) {
-        error (e.message);
-    }
-}
-
 private void test_vdf () {
     var values = SteamLibrary.parse_vdf (
         "// comment\n\"libraryfolders\" { \"0\" { \"Path\" \"/a b\" \"apps\" { \"10\" \"1\" } } \"1\" { \"path\" \"C:\\\\x \\\"q\\\"\" } }"
@@ -56,7 +48,7 @@ private void test_manifest () {
 }
 
 private void test_launchers () {
-    var home = new_home ();
+    var home = test_dir;
     var own = Path.build_filename (home, ".var", "app", SteamLibrary.APP_ID);
     var root = Path.build_filename (own, ".local", "share", "Steam");
     var other = Path.build_filename (home, "otherdrive");
@@ -160,7 +152,7 @@ private void test_lutris_library () {
     assert_null (LutrisLibrary.wm_class_for ("drive_c/x/Launcher.exe"));
     assert_null (LutrisLibrary.wm_class_for ("/usr/bin/supertux"));
 
-    var home = new_home ();
+    var home = test_dir;
     var data = LutrisLibrary.data_dir (home);
     var user_data = Path.build_filename (home, ".local", "share");
     var applications = Path.build_filename (user_data, "applications");
@@ -210,9 +202,8 @@ private void test_prefer_discrete_gpu () {
     assert_false (SettingsDaemon.Utils.GameLaunchers.starts_game_app ("gedit com.valvesoftware.Steam"));
     assert_false (SettingsDaemon.Utils.GameLaunchers.starts_game_app (""));
 
-    string dir;
+    var dir = test_dir;
     try {
-        dir = DirUtils.make_tmp ("gpu-XXXXXX");
         var shortcut = Path.build_filename (dir, "net.lutris.foo-1.desktop");
         FileUtils.set_contents (shortcut, "[Desktop Entry]\nType=Application\nName=Foo\n"
                                 + "Exec=env LUTRIS_SKIP_INIT=1 flatpak run net.lutris.Lutris lutris:rungameid/1\n");
@@ -237,11 +228,6 @@ private void test_prefer_discrete_gpu () {
         assert_true (contents == chosen_text);
         FileUtils.get_contents (other, out contents);
         assert_true (contents == other_text);
-
-        foreach (unowned var path in new string[] { shortcut, chosen, other }) {
-            FileUtils.remove (path);
-        }
-        DirUtils.remove (dir);
     } catch (Error e) {
         error (e.message);
     }
@@ -269,12 +255,16 @@ private void test_gpu_choice () {
 
 public static int main (string[] args) {
     Test.init (ref args);
-    Test.add_func ("/gaming/lutris-library", test_lutris_library);
+    var gaming = new TestSuite ("gaming");
+    TempDirFixture.add (gaming, "lutris-library", test_lutris_library);
+    TempDirFixture.add (gaming, "prefer-discrete-gpu", test_prefer_discrete_gpu);
+    TestSuite.get_root ().add_suite ((owned) gaming);
+    var steam = new TestSuite ("steam");
+    TempDirFixture.add (steam, "launchers", test_launchers);
+    TestSuite.get_root ().add_suite ((owned) steam);
     Test.add_func ("/steam/vdf", test_vdf);
     Test.add_func ("/steam/manifest", test_manifest);
-    Test.add_func ("/steam/launchers", test_launchers);
     Test.add_func ("/gaming/quiet", test_quiet);
-    Test.add_func ("/gaming/prefer-discrete-gpu", test_prefer_discrete_gpu);
     Test.add_func ("/gaming/gpu-choice", test_gpu_choice);
     return Test.run ();
 }

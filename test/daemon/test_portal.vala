@@ -124,7 +124,6 @@ namespace DaemonTests {
         } catch (Error e) {
             error (e.message);
         }
-        accounts.stop ();
     }
 
     private string read (Client client, string space, string key) throws Error {
@@ -140,8 +139,8 @@ namespace DaemonTests {
         return names;
     }
 
-    public void add_portal_tests () {
-        Test.add_func ("/portal/options", test_portal_options);
-        Test.add_func ("/portal/settings", test_portal_settings);
+    public void add_portal_tests (TestSuite suite) {
+        add_case (suite, "options", test_portal_options);
+        add_case (suite, "settings", test_portal_settings);
     }
 }

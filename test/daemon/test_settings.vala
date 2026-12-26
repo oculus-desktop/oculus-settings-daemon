@@ -31,9 +31,6 @@ namespace DaemonTests {
         assert_cmpstr (accounts.user.xkb_options[1].option, CompareOperator.EQ, "caps:none");
 
         backend = null;
-        settings.reset ("sources");
-        settings.reset ("xkb-options");
-        accounts.stop ();
     }
 
     private void test_mouse () {
@@ -59,8 +56,6 @@ namespace DaemonTests {
         assert_true (accounts.user.touchpad_tap_to_click);
 
         backend = null;
-        mouse.reset ("left-handed");
-        accounts.stop ();
     }
 
     private void test_night_light () {
@@ -77,7 +72,6 @@ namespace DaemonTests {
                     && accounts.user.night_light_schedule_from == 21.5, "night light");
 
         backend = null;
-        accounts.stop ();
     }
 
     private void test_interface () {
@@ -137,10 +131,6 @@ namespace DaemonTests {
         wait_until (() => !FileUtils.test (copy, FileTest.EXISTS), "the copy to go");
 
         backend = null;
-        background.reset ("picture-uri");
-        background.reset ("primary-color");
-        iface.reset ("cursor-size");
-        accounts.stop ();
     }
 
     private void save_picture (string path, uint32 rgba, int size) {
@@ -226,12 +216,6 @@ namespace DaemonTests {
         assert_cmpstr (mine.get_string ("accent-color"), CompareOperator.EQ, "red");
 
         backend = null;
-        iface.reset ("gtk-theme");
-        background.reset ("picture-uri");
-        background.reset ("primary-color");
-        background.reset ("picture-options");
-        mine.reset ("accent-color");
-        accounts.stop ();
     }
 
     private void test_time_window () {
@@ -305,8 +289,6 @@ namespace DaemonTests {
         settings.set_string ("prefer-dark-schedule", "disabled");
         backend = null;
         sun_backend = null;
-        settings.reset ("color-scheme");
-        accounts.stop ();
     }
 
     [DBus (name = "org.freedesktop.systemd1.Manager")]
@@ -397,7 +379,6 @@ namespace DaemonTests {
         run_for (300);
         backend = null;
         again = null;
-        bus.release ("org.freedesktop.systemd1");
     }
 
     private void test_session () {
@@ -427,16 +408,16 @@ namespace DaemonTests {
         assert_false (Utils.is_sysupdate ());
     }
 
-    public void add_settings_tests () {
-        Test.add_func ("/settings/keyboard", test_keyboard);
-        Test.add_func ("/settings/mouse", test_mouse);
-        Test.add_func ("/settings/night-light", test_night_light);
-        Test.add_func ("/settings/interface", test_interface);
-        Test.add_func ("/settings/accent-color", test_accent_color);
-        Test.add_func ("/settings/time-window", test_time_window);
-        Test.add_func ("/settings/sun", test_sun);
-        Test.add_func ("/settings/dark-schedule", test_dark_schedule);
-        Test.add_func ("/settings/housekeeping", test_housekeeping);
-        Test.add_func ("/settings/session", test_session);
+    public void add_settings_tests (TestSuite suite) {
+        add_case (suite, "keyboard", test_keyboard);
+        add_case (suite, "mouse", test_mouse);
+        add_case (suite, "night-light", test_night_light);
+        add_case (suite, "interface", test_interface);
+        add_case (suite, "accent-color", test_accent_color);
+        add_case (suite, "time-window", test_time_window);
+        add_case (suite, "sun", test_sun);
+        add_case (suite, "dark-schedule", test_dark_schedule);
+        add_case (suite, "housekeeping", test_housekeeping);
+        add_case (suite, "session", test_session);
     }
 }

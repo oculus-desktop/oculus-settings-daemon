@@ -8,7 +8,7 @@ test('bootc-status', bootc_test, args: [meson.current_source_dir() / 'fixtures']
 
 gaming_test = executable(
     'gaming-test',
-    files('GamingTest.vala'),
+    files('GamingTest.vala', 'TempDirFixture.vala'),
     dependencies: [gaming_dep, glib_dep, gio_dep],
 )
 
@@ -16,7 +16,7 @@ test('gaming', gaming_test)
 
 app_bridge_test = executable(
     'app-bridge-test',
-    files('AppBridgeTest.vala'),
+    files('AppBridgeTest.vala', 'TempDirFixture.vala'),
     dependencies: [app_bridge_dep, glib_dep, gio_dep],
 )
 
@@ -24,7 +24,7 @@ test('app-bridge', app_bridge_test)
 
 game_drive_migration_test = executable(
     'game-drive-migration-test',
-    files('GameDriveMigrationTest.vala'),
+    files('GameDriveMigrationTest.vala', 'TempDirFixture.vala'),
     dependencies: [migration_dep, glib_dep, gio_dep],
 )
 
@@ -32,7 +32,7 @@ test('game-drive-migration', game_drive_migration_test)
 
 tunnel_bridge_test = executable(
     'tunnel-bridge-test',
-    files('TunnelBridgeTest.vala'),
+    files('TunnelBridgeTest.vala', 'TempDirFixture.vala'),
     dependencies: [tunnel_dep, glib_dep, gio_dep],
 )
 

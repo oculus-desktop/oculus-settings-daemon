@@ -495,7 +495,6 @@ echo '{"type":"ProgressBytes","bytesTotal":200,"bytes":200}'""");
         assert_true (job.cancelled);
         assert_true (state_of (provider).state == ERROR);
 
-        bus.release ("org.freedesktop.sysupdate1");
     }
 
     private void test_system_update () {
@@ -614,16 +613,18 @@ echo '{"type":"ProgressBytes","bytesTotal":200,"bytes":200}'""");
         wait_until (() => time == 0, "sysupdate's answer");
     }
 
-    public void add_update_tests () {
-        Test.add_func ("/updates/bootc/staged", test_bootc_staged);
-        Test.add_func ("/updates/bootc/available", test_bootc_available);
-        Test.add_func ("/updates/bootc/no-package-list", test_bootc_without_label);
-        Test.add_func ("/updates/bootc/no-snapshots", test_bootc_without_snapshots);
-        Test.add_func ("/updates/bootc/update", test_bootc_update);
-        Test.add_func ("/updates/bootc/update-without-helper", test_bootc_update_without_helper);
-        Test.add_func ("/updates/bootc/update-refused", test_bootc_update_refused);
-        Test.add_func ("/updates/bootc/cancel", test_bootc_cancel);
-        Test.add_func ("/updates/sysupdate", test_sysupdate);
-        Test.add_func ("/updates/provider", test_system_update);
+    public void add_update_tests (TestSuite suite) {
+        var bootc = new TestSuite ("bootc");
+        add_case (bootc, "staged", test_bootc_staged);
+        add_case (bootc, "available", test_bootc_available);
+        add_case (bootc, "no-package-list", test_bootc_without_label);
+        add_case (bootc, "no-snapshots", test_bootc_without_snapshots);
+        add_case (bootc, "update", test_bootc_update);
+        add_case (bootc, "update-without-helper", test_bootc_update_without_helper);
+        add_case (bootc, "update-refused", test_bootc_update_refused);
+        add_case (bootc, "cancel", test_bootc_cancel);
+        suite.add_suite ((owned) bootc);
+        add_case (suite, "sysupdate", test_sysupdate);
+        add_case (suite, "provider", test_system_update);
     }
 }

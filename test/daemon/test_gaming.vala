@@ -219,11 +219,11 @@ namespace DaemonTests {
         third = null;
     }
 
-    public void add_gaming_tests () {
-        Test.add_func ("/gaming/notifications", test_game_notifications);
-        Test.add_func ("/gaming/steam", test_steam_games);
-        Test.add_func ("/gaming/lutris", test_lutris_games);
-        Test.add_func ("/gaming/launcher-gpu", test_launcher_gpu);
-        Test.add_func ("/gaming/drives", test_game_drives);
+    public void add_gaming_tests (TestSuite suite) {
+        add_case (suite, "notifications", test_game_notifications);
+        add_case (suite, "steam", test_steam_games);
+        add_case (suite, "lutris", test_lutris_games);
+        add_case (suite, "launcher-gpu", test_launcher_gpu);
+        add_case (suite, "drives", test_game_drives);
     }
 }

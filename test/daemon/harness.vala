@@ -6,6 +6,8 @@
 /*
  * Runs one group of tests of the daemon in a world of its own: a private bus that is both the session and the system
  * bus, a temporary home with its own XDG directories, fake programs first on PATH, and settings kept in memory.
+ * Each case is a fixture: it gets the fake services on a connection of their own, and afterwards they leave the bus,
+ * the settings are reset and the files are removed.
  *
  * Usage: daemon-test GROUP SOURCE_DIR BUILD_PROGRAM...
  */
@@ -21,6 +23,10 @@ namespace DaemonTests {
     // Never disposed of: that takes the bus down under the connections to it, which ends the process without its
     // coverage being written
     private TestDBus test_bus;
+
+    private const string[] FOLDERS = {
+        "home", "home/Desktop", "home/Downloads", "home/Pictures", "config", "data", "cache", "system-flatpak", "bin"
+    };
 
     public delegate bool Check ();
 
@@ -118,12 +124,6 @@ namespace DaemonTests {
             error (e.message);
         }
 
-        string[] folders = { "home", "home/Desktop", "home/Downloads", "home/Pictures", "config", "data", "cache",
-                             "system-flatpak", "bin" };
-        foreach (unowned var folder in folders) {
-            DirUtils.create_with_parents (path_in (folder), 0700);
-        }
-
         Environment.set_variable ("HOME", path_in ("home"), true);
         Environment.set_variable ("XDG_CONFIG_HOME", path_in ("config"), true);
         Environment.set_variable ("XDG_DATA_HOME", path_in ("data"), true);
@@ -134,9 +134,32 @@ namespace DaemonTests {
         Environment.set_variable ("GSETTINGS_BACKEND", group == "portal" ? "keyfile" : "memory", true);
         Environment.set_variable ("GNOTIFICATION_BACKEND", "freedesktop", true);
         Environment.set_variable ("LC_ALL", "C.UTF-8", true);
+        compile_schemas ();
+    }
+
+    private void make_folders () {
+        foreach (unowned var folder in FOLDERS) {
+            DirUtils.create_with_parents (path_in (folder), 0700);
+        }
         put (path_in ("config/user-dirs.dirs"),
              "XDG_DESKTOP_DIR=\"$HOME/Desktop\"\nXDG_DOWNLOAD_DIR=\"$HOME/Downloads\"\nXDG_PICTURES_DIR=\"$HOME/Pictures\"\n");
-        compile_schemas ();
+    }
+
+    private void reset_settings () {
+        try {
+            var source = new SettingsSchemaSource.from_directory (path_in ("schemas"), null, false);
+            string[] ids, relocatable;
+            source.list_schemas (false, out ids, out relocatable);
+            foreach (unowned var id in ids) {
+                var schema = source.lookup (id, false);
+                var settings = new GLib.Settings.full (schema, null, null);
+                foreach (unowned var key in schema.list_keys ()) {
+                    settings.reset (key);
+                }
+            }
+        } catch (Error e) {
+            error (e.message);
+        }
     }
 
     private void remove_tree (File file) {
@@ -152,6 +175,68 @@ namespace DaemonTests {
         } catch (Error e) {
             debug ("Leaving %s: %s", file.get_path (), e.message);
         }
+    }
+
+    // GLib's keyfile settings backend keeps the folder it made at first: the reset keys stay in it
+    private void empty_folder (File folder) {
+        try {
+            var children = folder.enumerate_children (FileAttribute.STANDARD_NAME, FileQueryInfoFlags.NOFOLLOW_SYMLINKS);
+            FileInfo? info;
+            while ((info = children.next_file ()) != null) {
+                if (info.get_name () != "glib-2.0") {
+                    remove_tree (folder.get_child (info.get_name ()));
+                }
+            }
+        } catch (Error e) {
+            error (e.message);
+        }
+    }
+
+    /** One case, between a set up and a tear down. */
+    private class Case {
+        private unowned TestFunc body;
+        private bool ready = false;
+
+        public Case (TestFunc body) {
+            this.body = body;
+        }
+
+        public void set_up () {
+            make_folders ();
+            bus = new FakeBus (test_bus.get_bus_address ());
+            ready = true;
+        }
+
+        public void run () {
+            body ();
+        }
+
+        // GLib also calls this when it frees a case that never ran
+        public void tear_down () {
+            if (!ready) {
+                return;
+            }
+            ready = false;
+            bus.stop ();
+            forget_fake_services ();
+            reset_settings ();
+            // Lets what the case left behind hear of it before its files go
+            run_for (100);
+            foreach (unowned var folder in FOLDERS) {
+                if (!("/" in folder)) {
+                    empty_folder (File.new_for_path (path_in (folder)));
+                }
+            }
+        }
+    }
+
+    private GenericArray<Case> cases;
+
+    /** Adds a case with the fixture to a suite. */
+    public void add_case (TestSuite suite, string name, TestFunc body) {
+        var fixture = new Case (body);
+        cases.add (fixture);
+        suite.add (new TestCase (name, fixture.set_up, (TestFixtureFunc) fixture.run, fixture.tear_down));
     }
 
     public static int main (string[] args) {
@@ -172,6 +257,7 @@ namespace DaemonTests {
         }
 
         isolate (group);
+        make_folders ();
 
         unowned var display = Environment.get_variable ("DISPLAY");
         var saved_display = display != null ? display.dup () : null;
@@ -189,36 +275,38 @@ namespace DaemonTests {
         // Warnings and criticals are what several failure paths do; only errors abort
         Log.set_always_fatal (LogLevelFlags.LEVEL_ERROR);
 
-        bus = new FakeBus (test_bus.get_bus_address ());
         load_classes ();
+        cases = new GenericArray<Case> ();
+        var suite = new TestSuite (group);
 
         switch (group) {
             case "settings":
-                add_settings_tests ();
+                add_settings_tests (suite);
                 break;
             case "hardware":
-                add_hardware_tests ();
+                add_hardware_tests (suite);
                 break;
             case "gaming":
-                add_gaming_tests ();
+                add_gaming_tests (suite);
                 break;
             case "updates":
-                add_update_tests ();
+                add_update_tests (suite);
                 break;
             case "bridges":
-                add_bridge_tests ();
+                add_bridge_tests (suite);
                 break;
             case "portal":
-                add_portal_tests ();
+                add_portal_tests (suite);
                 break;
             case "ui":
                 Gtk.init ();
-                add_ui_tests ();
+                add_ui_tests (suite);
                 break;
             default:
                 error ("No such group: %s", group);
         }
 
+        TestSuite.get_root ().add_suite ((owned) suite);
         var status = Test.run ();
         test_bus.stop ();
         remove_tree (File.new_for_path (root));

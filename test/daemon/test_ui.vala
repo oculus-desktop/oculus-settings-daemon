@@ -132,7 +132,6 @@ namespace DaemonTests {
 
         settings.reset ("game-protection-never");
         Backends.GameProtection.assume_administrator = null;
-        bus.release ("org.freedesktop.login1");
     }
 
     public class FakeShell : Object, ShellKeyGrabber {
@@ -288,9 +287,6 @@ namespace DaemonTests {
         assert_cmpstr (slurp (record), CompareOperator.EQ, "");
 
         backend = null;
-        settings.reset ("application-shortcuts");
-        bus.release ("org.gnome.Shell");
-        bus.release ("com.oculusdesktop.gala.DesktopIntegration");
     }
 
     private void press_and_expect (FakeShell shell, uint id, string record, string expected) {
@@ -396,8 +392,6 @@ namespace DaemonTests {
             wait_until (() => uri in slurp (opened), uri);
         }
 
-        accounts.stop ();
-        bus.release ("org.freedesktop.fwupd");
     }
 
     private void test_program () {
@@ -412,10 +406,10 @@ namespace DaemonTests {
         }
     }
 
-    public void add_ui_tests () {
-        Test.add_func ("/ui/program", test_program);
-        Test.add_func ("/ui/game-protection", test_game_protection);
-        Test.add_func ("/ui/shortcuts", test_shortcuts);
-        Test.add_func ("/ui/application", test_application);
+    public void add_ui_tests (TestSuite suite) {
+        add_case (suite, "program", test_program);
+        add_case (suite, "game-protection", test_game_protection);
+        add_case (suite, "shortcuts", test_shortcuts);
+        add_case (suite, "application", test_application);
     }
 }

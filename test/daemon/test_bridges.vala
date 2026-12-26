@@ -187,7 +187,6 @@ namespace DaemonTests {
         bridge.unregister ();
         sandboxed_as (CALLER);
         client.refused ("ListApps", null, "");
-        bus.release ("com.oculusdesktop.AppServices");
     }
 
     [DBus (name = "com.oculusdesktop.AppServices")]
@@ -304,8 +303,8 @@ namespace DaemonTests {
         }
     }
 
-    public void add_bridge_tests () {
-        Test.add_func ("/bridges/app", test_app_bridge);
-        Test.add_func ("/bridges/tunnel", test_tunnel_bridge);
+    public void add_bridge_tests (TestSuite suite) {
+        add_case (suite, "app", test_app_bridge);
+        add_case (suite, "tunnel", test_tunnel_bridge);
     }
 }
