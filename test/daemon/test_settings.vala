@@ -164,6 +164,16 @@ namespace DaemonTests {
         assert_cmpint (accounts.pantheon.prefers_accent_color, CompareOperator.EQ, 7);
         assert_cmpint (accounts.user.accent_color, CompareOperator.EQ, 7);
 
+        // Stained Glass is a second stylesheet for each color, and follows the color
+        mine.set_string ("theme", "stained-glass");
+        wait_until (() => iface.get_string ("gtk-theme") == "io.elementary.stylesheet.grape-glass", "grape glass");
+        mine.set_string ("accent-color", "mint");
+        wait_until (() => iface.get_string ("gtk-theme") == "io.elementary.stylesheet.mint-glass", "mint glass");
+        mine.set_string ("theme", "watson");
+        wait_until (() => iface.get_string ("gtk-theme") == "io.elementary.stylesheet.mint", "mint again");
+        mine.set_string ("accent-color", "purple");
+        wait_until (() => iface.get_string ("gtk-theme") == "io.elementary.stylesheet.grape", "grape again");
+
         // Automatic: the closest color to the wallpaper
         var picture = path_in ("orange.jpg");
         save_picture (picture, 0xffa154ffu, 40);
@@ -207,6 +217,7 @@ namespace DaemonTests {
 
         // Someone else's theme is left alone, and an impossible color changes nothing
         iface.set_string ("gtk-theme", "Adwaita");
+        mine.set_string ("theme", "stained-glass");
         accounts.pantheon.prefers_accent_color = 1;
         wait_until (() => accounts.user.accent_color == 1, "red");
         assert_cmpstr (iface.get_string ("gtk-theme"), CompareOperator.EQ, "Adwaita");
@@ -214,6 +225,16 @@ namespace DaemonTests {
         run_for (200);
         assert_cmpint (accounts.user.accent_color, CompareOperator.EQ, 1);
         assert_cmpstr (mine.get_string ("accent-color"), CompareOperator.EQ, "red");
+
+        // A session that starts with Stained Glass chosen gets its stylesheet at once
+        backend = null;
+        accounts.pantheon.prefers_accent_color = 1;
+        wait_until (() => pantheon.prefers_accent_color == 1, "red again");
+        run_for (100);
+        iface.set_string ("gtk-theme", "io.elementary.stylesheet.blueberry");
+        backend = new Backends.AccentColorManager (pantheon, user);
+        assert_cmpstr (iface.get_string ("gtk-theme"), CompareOperator.EQ, "io.elementary.stylesheet.strawberry-glass");
+        mine.reset ("theme");
 
         backend = null;
     }

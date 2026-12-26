@@ -138,6 +138,8 @@ public class SettingsDaemon.Settings : GLib.Object {
     private const string[] SUPPORTED_SCHEMAS = {
         "io.elementary.settings-daemon.a11y",
         "io.elementary.settings-daemon.datetime",
+        // Apps read the theme from here, sandboxed ones too
+        "io.elementary.settings-daemon.interface",
         "org.freedesktop.appearance"
     };
 

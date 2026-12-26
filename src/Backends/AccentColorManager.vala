@@ -83,6 +83,9 @@ public class SettingsDaemon.Backends.AccentColorManager : Object {
             }
         });
 
+        // A theme goes by the accent color's stylesheet name, so the two are applied together
+        interface_settings.changed["theme"].connect (update_accent_color);
+
         interface_settings.changed["accent-color"].connect (() => {
             pantheon_accounts_service.prefers_accent_color = interface_settings.get_enum ("accent-color");
         });
@@ -106,9 +109,14 @@ public class SettingsDaemon.Backends.AccentColorManager : Object {
 
         var current_theme = gnome_interface_settings.get_string ("gtk-theme");
 
-        if (current_theme.has_prefix ("io.elementary") && current_theme != new_theme.stylesheet) {
-            gnome_interface_settings.set_string ("gtk-theme", new_theme.stylesheet);
-            debug ("New stylesheet: %s", new_theme.stylesheet);
+        var stylesheet = new_theme.stylesheet;
+        if (interface_settings.get_string ("theme") == "stained-glass") {
+            stylesheet += "-glass";
+        }
+
+        if (current_theme.has_prefix ("io.elementary") && current_theme != stylesheet) {
+            gnome_interface_settings.set_string ("gtk-theme", stylesheet);
+            debug ("New stylesheet: %s", stylesheet);
         }
 
         accounts_service.accent_color = new_theme.index;

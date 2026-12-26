@@ -88,7 +88,17 @@
     <value nick='latte' value='11'/>
   </enum>
 
+  <enum id="DesktopTheme">
+    <value nick='watson' value='0'/>
+    <value nick='stained-glass' value='1'/>
+  </enum>
+
   <schema path="/io/elementary/settings-daemon/interface/" id="io.elementary.settings-daemon.interface">
+    <key enum="DesktopTheme" name="theme">
+      <default>'watson'</default>
+      <summary>Theme</summary>
+      <description>How the desktop looks. Valid values are "watson" and "stained-glass", which is Watson with translucent headers, sidebars and menus.</description>
+    </key>
     <key enum="AccentColor" name="accent-color">
       <default>'automatic'</default>
       <summary>Accent Color</summary>
