@@ -17,6 +17,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
     private Backends.NightLightSettings night_light_settings;
     private Backends.PrefersColorSchemeSettings prefers_color_scheme_settings;
     private Backends.AccentColorManager accent_color_manager;
+    private Backends.ThemeWallpaper theme_wallpaper;
 
     private Backends.Housekeeping housekeeping;
     private Backends.PowerProfilesSync power_profiles_sync;
@@ -156,6 +157,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
             return;
         }
 
+        theme_wallpaper = new Backends.ThemeWallpaper ();
         interface_settings = new Backends.InterfaceSettings (accounts_service);
 
         try {

@@ -62,7 +62,7 @@ namespace DaemonTests {
         Type[] types = {
             typeof (SettingsDaemon.Backends.Bootc), typeof (SettingsDaemon.Backends.GameDriveMigration),
             typeof (SettingsDaemon.Backends.GpuMode), typeof (SettingsDaemon.Backends.InterfaceSettings),
-            typeof (SettingsDaemon.Backends.NvidiaSecureBoot)
+            typeof (SettingsDaemon.Backends.NvidiaSecureBoot), typeof (SettingsDaemon.Backends.ThemeWallpaper)
         };
         foreach (var type in types) {
             type.class_ref ();

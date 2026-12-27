@@ -110,8 +110,13 @@ public class SettingsDaemon.Backends.AccentColorManager : Object {
         var current_theme = gnome_interface_settings.get_string ("gtk-theme");
 
         var stylesheet = new_theme.stylesheet;
-        if (interface_settings.get_string ("theme") == "stained-glass") {
-            stylesheet += "-glass";
+        switch (interface_settings.get_string ("theme")) {
+            case "stained-glass":
+                stylesheet += "-glass";
+                break;
+            case "tokyo":
+                stylesheet += "-tokyo";
+                break;
         }
 
         if (current_theme.has_prefix ("io.elementary") && current_theme != stylesheet) {

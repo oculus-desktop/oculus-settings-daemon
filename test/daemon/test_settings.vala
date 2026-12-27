@@ -169,6 +169,8 @@ namespace DaemonTests {
         wait_until (() => iface.get_string ("gtk-theme") == "io.elementary.stylesheet.grape-glass", "grape glass");
         mine.set_string ("accent-color", "mint");
         wait_until (() => iface.get_string ("gtk-theme") == "io.elementary.stylesheet.mint-glass", "mint glass");
+        mine.set_string ("theme", "tokyo");
+        wait_until (() => iface.get_string ("gtk-theme") == "io.elementary.stylesheet.mint-tokyo", "mint tokyo");
         mine.set_string ("theme", "watson");
         wait_until (() => iface.get_string ("gtk-theme") == "io.elementary.stylesheet.mint", "mint again");
         mine.set_string ("accent-color", "purple");
@@ -237,6 +239,42 @@ namespace DaemonTests {
         mine.reset ("theme");
 
         backend = null;
+    }
+
+    private void test_theme_wallpaper () {
+        var mine = new GLib.Settings ("io.elementary.settings-daemon.interface");
+        var background = new GLib.Settings ("org.gnome.desktop.background");
+        var folder = path_in ("backgrounds");
+        Backends.ThemeWallpaper.BACKGROUNDS_DIR = folder;
+        foreach (unowned var name in new string[] { "watson", "tokyo" }) {
+            put (Path.build_filename (folder, "oculus-%s-day.jpg".printf (name)), name);
+            put (Path.build_filename (folder, "oculus-%s-night.jpg".printf (name)), name);
+        }
+
+        mine.set_string ("theme", "tokyo");
+        background.set_string ("picture-uri", "file:///mine.jpg");
+        var backend = new Backends.ThemeWallpaper ();
+
+        // Starting a session with a theme already chosen leaves the picture alone, and so does choosing it again
+        mine.set_string ("theme", "tokyo");
+        run_for (100);
+        assert_cmpstr (background.get_string ("picture-uri"), CompareOperator.EQ, "file:///mine.jpg");
+
+        background.set_enum ("picture-options", 0);
+        mine.set_string ("theme", "watson");
+        var day = File.new_for_path (Path.build_filename (folder, "oculus-watson-day.jpg")).get_uri ();
+        var night = File.new_for_path (Path.build_filename (folder, "oculus-watson-night.jpg")).get_uri ();
+        wait_until (() => background.get_string ("picture-uri-dark") == night, "Watson's wallpaper");
+        assert_cmpstr (background.get_string ("picture-uri"), CompareOperator.EQ, day);
+        assert_cmpstr (background.get_string ("picture-options"), CompareOperator.EQ, "zoom");
+
+        // Without the pictures of a theme, what is there stays
+        mine.set_string ("theme", "stained-glass");
+        run_for (100);
+        assert_cmpstr (background.get_string ("picture-uri"), CompareOperator.EQ, day);
+
+        backend = null;
+        mine.reset ("theme");
     }
 
     private void test_time_window () {
@@ -435,6 +473,7 @@ namespace DaemonTests {
         add_case (suite, "night-light", test_night_light);
         add_case (suite, "interface", test_interface);
         add_case (suite, "accent-color", test_accent_color);
+        add_case (suite, "theme-wallpaper", test_theme_wallpaper);
         add_case (suite, "time-window", test_time_window);
         add_case (suite, "sun", test_sun);
         add_case (suite, "dark-schedule", test_dark_schedule);

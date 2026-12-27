@@ -91,13 +91,14 @@
   <enum id="DesktopTheme">
     <value nick='watson' value='0'/>
     <value nick='stained-glass' value='1'/>
+    <value nick='tokyo' value='2'/>
   </enum>
 
   <schema path="/io/elementary/settings-daemon/interface/" id="io.elementary.settings-daemon.interface">
     <key enum="DesktopTheme" name="theme">
       <default>'watson'</default>
       <summary>Theme</summary>
-      <description>How the desktop looks. Valid values are "watson" and "stained-glass", which is Watson with translucent headers, sidebars and menus.</description>
+      <description>How the desktop looks. Valid values are "watson", "stained-glass", which is Watson with translucent headers, sidebars and menus, and "tokyo", solid and square with the Tokyo Night colors. Choosing a theme sets its wallpaper.</description>
     </key>
     <key enum="AccentColor" name="accent-color">
       <default>'automatic'</default>
