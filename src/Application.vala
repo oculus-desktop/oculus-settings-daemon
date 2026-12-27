@@ -18,6 +18,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
     private Backends.PrefersColorSchemeSettings prefers_color_scheme_settings;
     private Backends.AccentColorManager accent_color_manager;
     private Backends.ThemeWallpaper theme_wallpaper;
+    private Backends.ThemeFonts theme_fonts;
 
     private Backends.Housekeeping housekeeping;
     private Backends.PowerProfilesSync power_profiles_sync;
@@ -158,6 +159,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
         }
 
         theme_wallpaper = new Backends.ThemeWallpaper ();
+        theme_fonts = new Backends.ThemeFonts ();
         interface_settings = new Backends.InterfaceSettings (accounts_service);
 
         try {

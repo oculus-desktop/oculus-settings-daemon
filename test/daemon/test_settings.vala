@@ -277,6 +277,33 @@ namespace DaemonTests {
         mine.reset ("theme");
     }
 
+    private void test_theme_fonts () {
+        var mine = new GLib.Settings ("io.elementary.settings-daemon.interface");
+        var iface = new GLib.Settings ("org.gnome.desktop.interface");
+        mine.set_string ("theme", "watson");
+        iface.set_string ("font-name", "Mine 12");
+        var backend = new Backends.ThemeFonts ();
+
+        // Between the other themes a chosen font stays
+        mine.set_string ("theme", "stained-glass");
+        run_for (100);
+        assert_cmpstr (iface.get_string ("font-name"), CompareOperator.EQ, "Mine 12");
+
+        mine.set_string ("theme", "tokyo");
+        wait_until (() => iface.get_string ("monospace-font-name") == "JetBrains Mono 10", "Tokyo's fonts");
+        assert_cmpstr (iface.get_string ("font-name"), CompareOperator.EQ, "Adwaita Sans 9");
+        assert_cmpstr (iface.get_string ("document-font-name"), CompareOperator.EQ, "Liberation Sans 10");
+
+        // Leaving it puts the desktop's own back
+        mine.set_string ("theme", "watson");
+        wait_until (() => iface.get_user_value ("monospace-font-name") == null, "the desktop's fonts");
+        assert_null (iface.get_user_value ("font-name"));
+        assert_null (iface.get_user_value ("document-font-name"));
+
+        backend = null;
+        mine.reset ("theme");
+    }
+
     private void test_time_window () {
         // A night that runs over midnight
         assert_true (Backends.PrefersColorSchemeSettings.is_in_time_window (21, 20, 6));
@@ -474,6 +501,7 @@ namespace DaemonTests {
         add_case (suite, "interface", test_interface);
         add_case (suite, "accent-color", test_accent_color);
         add_case (suite, "theme-wallpaper", test_theme_wallpaper);
+        add_case (suite, "theme-fonts", test_theme_fonts);
         add_case (suite, "time-window", test_time_window);
         add_case (suite, "sun", test_sun);
         add_case (suite, "dark-schedule", test_dark_schedule);

@@ -26,6 +26,7 @@ sources = files(
     'Backends/LutrisGames.vala',
     'Backends/PrefersColorSchemeSettings.vala',
     'Backends/SteamGames.vala',
+    'Backends/ThemeFonts.vala',
     'Backends/ThemeWallpaper.vala',
     'Backends/SystemUpdate/Bootc.vala',
     'Backends/SystemUpdate/SystemDSystemUpdate.vala',
