@@ -1,0 +1,117 @@
+* Mon Dec 28 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-33
+- feat: Tokyo draws all text in JetBrains Mono
+
+* Sun Dec 27 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-32
+- feat: Tokyo uses Omarchy's default fonts
+- feat: Tokyo as a theme value, and a theme change sets its wallpaper
+
+* Sat Dec 26 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-31
+- feat: a theme setting, Watson or Stained Glass
+
+* Sat Dec 26 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-30
+- test: use GLib fixtures for the daemon and temp dir tests
+
+* Sat Dec 26 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-29
+- fix: write the cleanup rules in the order the settings change
+- test: run the daemon against fake services and cover its backends
+
+* Fri Dec 25 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-28
+- test: keep the VR session's test off the system bus
+- test: the idle inhibitor for a VR headset; let the session be freed
+- feat: keep the screen awake while a VR headset is connected
+
+* Fri Dec 25 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-27
+- ci: release from a green main
+- ci: run tests with meson test on pushes and merges to main
+
+* Tue Dec 22 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-26
+- Give Quadra the GPU choice when a link starts it
+
+* Tue Dec 22 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-25
+- Offer game protection and run a launcher's on-launch action
+
+* Tue Dec 22 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-24
+- Remove AddGamesFolder and RestartApp: game drives are a property of a partition now (Disks > Use For Games)
+- Offer to flag the drive of a launcher's old games folder, and remove the old folder grants once it is flagged
+- Choose the graphics card for the Epic Games Launcher
+* Sun Dec 20 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-24
+- App bridge and GPU choice: openbnet can write to a folder on another drive and uses the chosen graphics card
+- Ship the blocked-app facts that 27.0-22 announced: its source was still 27.0-21
+
+* Sun Dec 20 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-22
+- Report apps that block an OS upgrade
+
+* Fri Dec 18 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-21
+- Restart the daemon after any exit, including a clean one, so the System settings plug does not lose its backend
+* Thu Dec 17 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-20
+- App bridge: AddGamesFolder lets launchers (Lutris, Nexus) write to a folder on another drive
+
+* Thu Dec 17 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-19
+- Don't write Steam/Lutris GPU choice files when only one GPU can draw the screen
+
+* Tue Dec 15 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-18
+- Follow Gala's unified D-Bus names (com.oculusdesktop.gala.*)
+
+* Sat Dec 12 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-17
+- Open Nexus Launcher on the chosen GPU when it is started by a link, a file or a terminal
+
+* Sat Dec 12 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-16
+- Run Steam, Lutris and their games on the discrete GPU by default, however they are started
+
+* Sat Dec 12 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-15
+- Add a launcher for each installed Lutris game, so it shows in the Applications menu and gets its own Dock icon
+
+* Fri Dec 11 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-14
+- Add com.oculusdesktop.TunnelBridge, the narrow bridge that lets Sequeler open AWS SSM tunnels with the host AWS profiles
+
+* Fri Dec 11 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-13
+- System update: fix a crash (SIGSEGV) when listing package changes for an available update
+
+* Thu Dec 10 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-11
+- System update: look up the new image's package list by digest only (skopeo rejects tag plus digest), so Updates Available lists package changes
+
+* Thu Dec 10 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-10
+- App bridge (com.oculusdesktop.AppBridge): lets allowlisted sandboxed apps (Lutris) list and start installed Flatpak games and launchers without --talk-name=org.freedesktop.Flatpak; policy in /usr/share/oculus/app-bridge.conf
+
+* Wed Dec 09 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-9
+- Merge upstream elementary changes of 2026-12-09: release notes and translations
+
+* Tue Dec 08 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-8
+- Merge upstream elementary changes of 2026-12-08: release notes and translations
+
+* Tue Dec 08 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-7
+- Installed Steam games appear in the Applications menu, and notifications are silenced while a game uses GameMode
+
+* Mon Dec 07 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-6
+- Remove the LightDM wallpaper path: the greeter always gets the wallpaper
+
+* Mon Dec 07 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-5
+- Fix Download: bootc rejects --progress-fd 1 and the daemon crashed on blank output lines; use the oculus-bootc-upgrade helper
+
+* Mon Dec 07 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-4
+- Fix Download failing with "not a pipe": pkexec closes inherited fds, so bootc progress now goes to stdout (--progress-fd 1)
+
+* Sun Dec 06 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-3
+- Fix the bootc update size (no-break space in bootc output; download is the added layers), read structured download progress from bootc --progress-fd, and publish update details and package changes for Settings
+
+* Sun Dec 06 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-2
+- Game controller connect and low-battery notifications, and a session idle inhibitor while a controller is in use; needs libmanette
+
+* Sat Dec 05 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 27.0-1
+- Oculus Desktop 27.0: version and tag 27.0-1 (upstream base 8.6.0); app IDs are com.oculusdesktop.*
+
+* Fri Dec 04 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 8.6.0-5
+- Ship the upstream license text with the package
+
+* Fri Dec 04 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 8.6.0-4
+- AppStream metadata: serve screenshots from the Oculus repository and drop upstream issue links from release notes
+
+* Fri Dec 04 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 8.6.0-3
+- AppStream metadata: developer is the Oculus Desktop Project, crediting upstream work by elementary, Inc.
+
+* Fri Dec 04 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 8.6.0-2
+- AppStream metadata: drop elementary.io donation/translate/contact links; point homepage, help and bug tracker at Oculus Desktop
+
+* Thu Dec 03 2026 Oculus Desktop <noreply@oculus-desktop.invalid> - 8.6.0-1
+- Initial package from tag 8.6.0
+
