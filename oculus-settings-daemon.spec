@@ -41,6 +41,8 @@ Requires:       adwaita-sans-fonts
 Requires:       jetbrains-mono-fonts
 Requires:       liberation-sans-fonts
 
+BuildRequires:  systemd-rpm-macros
+
 %description
 Keeps settings that need a service in step: updates, firmware, appearance and
 the portal that hands them to apps.
@@ -66,6 +68,18 @@ export XDG_RUNTIME_DIR="$(mktemp -d)"
 # daemon-settings decodes an SVG, and glycin's sandbox cannot start in a build root; CI runs it
 xvfb-run -a -s '-screen 0 1280x800x24' dbus-run-session -- meson test -C %{_vpath_builddir} --print-errorlogs --timeout-multiplier 3 \
     $(meson test -C %{_vpath_builddir} --list | grep -v 'daemon-settings$')
+
+%post
+%systemd_post com.oculusdesktop.settings-daemon.check-for-firmware-updates.service com.oculusdesktop.settings-daemon.check-for-firmware-updates.timer
+%systemd_user_post com.oculusdesktop.settings-daemon.service com.oculusdesktop.settings-daemon.system-update.service com.oculusdesktop.settings-daemon.system-update.timer com.oculusdesktop.settings-daemon.xdg-desktop-portal.service
+
+%preun
+%systemd_preun com.oculusdesktop.settings-daemon.check-for-firmware-updates.service com.oculusdesktop.settings-daemon.check-for-firmware-updates.timer
+%systemd_user_preun com.oculusdesktop.settings-daemon.service com.oculusdesktop.settings-daemon.system-update.service com.oculusdesktop.settings-daemon.system-update.timer com.oculusdesktop.settings-daemon.xdg-desktop-portal.service
+
+%postun
+%systemd_postun com.oculusdesktop.settings-daemon.check-for-firmware-updates.service com.oculusdesktop.settings-daemon.check-for-firmware-updates.timer
+%systemd_user_postun com.oculusdesktop.settings-daemon.service com.oculusdesktop.settings-daemon.system-update.service com.oculusdesktop.settings-daemon.system-update.timer com.oculusdesktop.settings-daemon.xdg-desktop-portal.service
 
 %files -f com.oculusdesktop.settings-daemon.lang
 %license LICENSE
