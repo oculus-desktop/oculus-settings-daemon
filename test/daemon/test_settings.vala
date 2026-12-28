@@ -291,8 +291,8 @@ namespace DaemonTests {
 
         mine.set_string ("theme", "tokyo");
         wait_until (() => iface.get_string ("monospace-font-name") == "JetBrains Mono 10", "Tokyo's fonts");
-        assert_cmpstr (iface.get_string ("font-name"), CompareOperator.EQ, "Adwaita Sans 9");
-        assert_cmpstr (iface.get_string ("document-font-name"), CompareOperator.EQ, "Liberation Sans 10");
+        assert_cmpstr (iface.get_string ("font-name"), CompareOperator.EQ, "JetBrains Mono 9");
+        assert_cmpstr (iface.get_string ("document-font-name"), CompareOperator.EQ, "JetBrains Mono 10");
 
         // Leaving it puts the desktop's own back
         mine.set_string ("theme", "watson");
@@ -300,7 +300,18 @@ namespace DaemonTests {
         assert_null (iface.get_user_value ("font-name"));
         assert_null (iface.get_user_value ("document-font-name"));
 
+        // Someone already on Tokyo moves off its earlier fonts when the session starts, but keeps one they chose
         backend = null;
+        mine.set_string ("theme", "tokyo");
+        iface.set_string ("font-name", "Adwaita Sans 9");
+        iface.set_string ("document-font-name", "Mine 12");
+        backend = new Backends.ThemeFonts ();
+        assert_cmpstr (iface.get_string ("font-name"), CompareOperator.EQ, "JetBrains Mono 9");
+        assert_cmpstr (iface.get_string ("document-font-name"), CompareOperator.EQ, "Mine 12");
+
+        backend = null;
+        iface.reset ("font-name");
+        iface.reset ("document-font-name");
         mine.reset ("theme");
     }
 
