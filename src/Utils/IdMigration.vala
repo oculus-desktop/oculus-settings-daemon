@@ -6,7 +6,7 @@
 
 /**
  * The panel and System Settings were renamed to org.orbylis.panel and org.orbylis.settings. This carries over what a
- * person's session keeps under the old IDs: default apps, notification choices and portal permissions. (The dock maps
+ * person's session keeps under the old IDs: default apps, notification choices, the panel command kept by a key and portal permissions. (The dock maps
  * its own pins.) Each step only acts on what still names an old ID, so running it again changes nothing.
  */
 namespace SettingsDaemon.Utils.IdMigration {
@@ -14,6 +14,8 @@ namespace SettingsDaemon.Utils.IdMigration {
     public const string[] NEW_IDS = { "org.orbylis.settings", "org.orbylis.panel" };
 
     private const string NOTIFICATIONS = "io.elementary.notifications";
+    private const string BEHAVIOR = "io.elementary.desktop.wm.behavior";
+    private const string[] COMMAND_KEYS = { "overlay-action", "panel-main-menu-action" };
     private const string STORE = "org.freedesktop.impl.portal.PermissionStore";
     private const string STORE_PATH = "/org/freedesktop/impl/portal/PermissionStore";
     private const string[] TABLES = {
@@ -84,6 +86,29 @@ namespace SettingsDaemon.Utils.IdMigration {
         }
     }
 
+    /** A stored command that starts the panel by its old name no longer matches the choices Settings offers */
+    public void commands () {
+        var source = SettingsSchemaSource.get_default ();
+        var schema = source != null ? source.lookup (BEHAVIOR, true) : null;
+        if (schema == null) {
+            return;
+        }
+
+        var behavior = new Settings (BEHAVIOR);
+        foreach (unowned var key in COMMAND_KEYS) {
+            if (!schema.has_key (key) || behavior.get_user_value (key) == null) {
+                continue;
+            }
+
+            var command = behavior.get_string (key);
+            for (int i = 0; i < OLD_IDS.length; i++) {
+                if (command.has_prefix (OLD_IDS[i] + " ")) {
+                    behavior.set_string (key, NEW_IDS[i] + command.substring (OLD_IDS[i].length));
+                }
+            }
+        }
+    }
+
     private async Variant store_call (DBusConnection connection, string method, Variant parameters) throws Error {
         return yield connection.call (
             STORE, STORE_PATH, STORE, method, parameters, null, DBusCallFlags.NONE, -1, null
@@ -127,6 +152,7 @@ namespace SettingsDaemon.Utils.IdMigration {
     public async void run (DBusConnection connection) {
         mimeapps (Environment.get_user_config_dir (), Environment.get_user_data_dir ());
         notifications ();
+        commands ();
         yield permissions (connection);
     }
 }

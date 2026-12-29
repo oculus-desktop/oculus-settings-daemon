@@ -123,10 +123,24 @@ void test_permissions () {
     bus.down ();
 }
 
+void test_commands () {
+    var behavior = new Settings ("io.elementary.desktop.wm.behavior");
+    behavior.set_string ("overlay-action", "com.oculusdesktop.wingpanel --toggle-indicator=app-launcher");
+    behavior.set_string ("panel-main-menu-action", "my-launcher --of com.oculusdesktop.wingpanel ");
+
+    IdMigration.commands ();
+
+    assert_cmpstr (behavior.get_string ("overlay-action"), CompareOperator.EQ,
+                   "org.orbylis.panel --toggle-indicator=app-launcher");
+    assert_cmpstr (behavior.get_string ("panel-main-menu-action"), CompareOperator.EQ,
+                   "my-launcher --of com.oculusdesktop.wingpanel ");
+}
+
 int main (string[] args) {
     Test.init (ref args);
     Test.add_func ("/id-migration/mimeapps", test_mimeapps);
     Test.add_func ("/id-migration/notifications", test_notifications);
+    Test.add_func ("/id-migration/commands", test_commands);
     Test.add_func ("/id-migration/permissions", test_permissions);
     return Test.run ();
 }

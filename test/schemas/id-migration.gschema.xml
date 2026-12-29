@@ -25,4 +25,12 @@
       <summary>Show missed notifications in notification center</summary>
     </key>
   </schema>
+  <schema path="/io/elementary/desktop/wm/behavior/" id="io.elementary.desktop.wm.behavior">
+    <key type="s" name="overlay-action">
+      <default>''</default>
+    </key>
+    <key type="s" name="panel-main-menu-action">
+      <default>''</default>
+    </key>
+  </schema>
 </schemalist>
