@@ -42,6 +42,7 @@ sources = files(
     'Utils/GameDriveMigration.vala',
     'Utils/GameProtection.vala',
     'Utils/GameLaunchers.vala',
+    'Utils/IdMigration.vala',
     'Utils/GameQuiet.vala',
     'Utils/GpuLaunch.vala',
     'Utils/LutrisLibrary.vala',
@@ -99,6 +100,7 @@ migration_dep = declare_dependency(
     sources: files('Utils/GameDriveMigration.vala'),
     dependencies: posix_dep
 )
+id_migration_dep = declare_dependency(sources: files('Utils/IdMigration.vala'))
 game_protection_dep = declare_dependency(
     sources: files('Utils/GameProtection.vala')
 )

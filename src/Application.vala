@@ -120,6 +120,7 @@ public sealed class SettingsDaemon.Application : Gtk.Application {
         base.dbus_register (connection, object_path);
 
         connection.register_object (object_path, new Backends.SystemUpdate ());
+        Utils.IdMigration.run.begin (connection);
 
         app_bridge = new Backends.AppBridge (connection);
         game_protection = new Backends.GameProtection ();

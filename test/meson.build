@@ -54,3 +54,18 @@ vr_session_test = executable(
 
 test('vr-session', vr_session_test)
 
+
+# The notification schema the migration moves choices in, compiled for the test alone
+id_migration_schemas = custom_target(
+    'id-migration-schemas',
+    input: 'schemas/id-migration.gschema.xml',
+    output: 'gschemas.compiled',
+    command: [find_program('glib-compile-schemas'), '--targetdir=@OUTDIR@', meson.current_source_dir() / 'schemas'],
+)
+
+test('id-migration', executable(
+    'id-migration-test',
+    'IdMigrationTest.vala',
+    dependencies: [id_migration_dep, glib_dep, gio_dep],
+), env: ['GSETTINGS_SCHEMA_DIR=' + meson.current_build_dir(), 'GSETTINGS_BACKEND=memory'],
+   depends: id_migration_schemas)
