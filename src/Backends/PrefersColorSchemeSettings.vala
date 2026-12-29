@@ -20,6 +20,10 @@
 */
 
 public class SettingsDaemon.Backends.PrefersColorSchemeSettings : Object {
+    // Values of the color scheme, as AccountsService and the settings portal number them
+    private const int NO_PREFERENCE = 0;
+    private const int DARK = 1;
+
     public unowned Pantheon.AccountsService accounts_service { get; construct; }
 
     private const string COLOR_SCHEME = "color-scheme";
@@ -97,9 +101,9 @@ public class SettingsDaemon.Backends.PrefersColorSchemeSettings : Object {
     }
 
     private bool time_callback () {
-        var new_color_scheme = Granite.Settings.ColorScheme.NO_PREFERENCE;
+        var new_color_scheme = NO_PREFERENCE;
         if (is_in_schedule ()) {
-            new_color_scheme = Granite.Settings.ColorScheme.DARK;
+            new_color_scheme = DARK;
         }
 
         if (new_color_scheme == color_settings.get_enum (COLOR_SCHEME)) {
@@ -129,8 +133,8 @@ public class SettingsDaemon.Backends.PrefersColorSchemeSettings : Object {
     private void update_color_scheme () {
         var color_scheme = color_settings.get_enum (COLOR_SCHEME);
         if (
-            color_scheme == Granite.Settings.ColorScheme.DARK && !is_in_schedule () ||
-            color_scheme != Granite.Settings.ColorScheme.DARK && is_in_schedule ()
+            color_scheme == DARK && !is_in_schedule () ||
+            color_scheme != DARK && is_in_schedule ()
         ) {
             color_settings.set_boolean (DARK_SCHEDULE_SNOOZED, true);
         }
